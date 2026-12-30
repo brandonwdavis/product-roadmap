@@ -428,23 +428,41 @@ header,
 }
 
 header {
-    padding: 20px 30px;
+    padding: 14px 30px;
     background: white;
     border-bottom: 1px solid #e0e0e0;
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-end;
 }
 
 h1 {
     font-size: 24px;
     font-weight: 600;
+    line-height: 32px;
+    white-space: nowrap;
 }
 
+/* Narrow windows: let the title wrap so the date controls still fit */
+@media (max-width: 1150px) {
+    h1 {
+        line-height: 28px;
+        white-space: normal;
+    }
+}
+
+/* Two rows: page buttons on top, then the date range level with the title */
 .header-controls {
     display: flex;
-    gap: 20px;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    margin-bottom: 2px; /* centers the 28px controls on the 32px title */
+}
+
+.page-buttons {
+    display: flex;
+    gap: 8px;
 }
 
 .date-range-selector {
@@ -1228,7 +1246,8 @@ h1 {
 
 .header-left {
     display: flex;
-    align-items: center;
+    align-self: stretch;
+    align-items: flex-end;
     gap: 28px;
 }
 
@@ -1237,11 +1256,13 @@ h1 {
     gap: 4px;
     align-self: stretch;
     align-items: stretch;
-    margin: -20px 0; /* tabs run the full height of the header so the underline sits on its border */
+    margin: -14px 0; /* tabs run the full height of the header so the underline sits on its border */
 }
 
 .view-tab {
-    padding: 0 14px;
+    display: flex;
+    align-items: flex-end;
+    padding: 0 14px 17px; /* lines the text up with the page title */
     border: none;
     border-bottom: 3px solid transparent;
     background: none;
@@ -1595,13 +1616,16 @@ body.view-workstream .timeline-header {
 
 /* ---------- Help ---------- */
 
-.help-btn {
+/* Rounded square, like the theme button on the main website */
+.icon-btn {
+    display: grid;
+    place-items: center;
     flex: none;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     border: 1px solid #ccc;
-    border-radius: 50%;
+    border-radius: 8px;
     background: white;
     color: #333;
     font-size: 15px;
@@ -1609,7 +1633,7 @@ body.view-workstream .timeline-header {
     cursor: pointer;
 }
 
-.help-btn:hover {
+.icon-btn:hover {
     background: #f0f0f0;
 }
 

@@ -32,7 +32,7 @@ const WORKSTREAM_COLORS = [
     { key: 'green', name: 'Green', hex: '#4CAF50' },
     { key: 'orange', name: 'Orange', hex: '#EF6C00' },
     { key: 'purple', name: 'Purple', hex: '#9C27B0' },
-    { key: 'teal', name: 'Cyan', hex: '#00ACC1' }, // key kept as 'teal' so saved workstreams keep it
+    { key: 'teal', name: 'Teal', hex: '#208884' },
     { key: 'indigo', name: 'Indigo', hex: '#3F51B5' },
     { key: 'pink', name: 'Pink', hex: '#E91E63' },
     { key: 'brown', name: 'Brown', hex: '#8B5A2B' }

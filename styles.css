@@ -773,7 +773,6 @@ h1 {
     border-top-right-radius: 5px;
     cursor: grab;
     display: flex;
-    justify-content: space-between;
     align-items: center;
     gap: 8px;
     white-space: nowrap;
@@ -1592,6 +1591,104 @@ body.view-workstream .timeline-header {
 .epic-header .delay-tag {
     margin-left: 0; /* the title bar already spaces its items */
     text-shadow: none;
+}
+
+/* ---------- Help ---------- */
+
+.help-btn {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid #ccc;
+    border-radius: 50%;
+    background: white;
+    color: #333;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.help-btn:hover {
+    background: #f0f0f0;
+}
+
+.help-dialog {
+    max-width: 680px;
+}
+
+.help-dialog .dialog-body {
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.help-dialog h3 {
+    margin: 24px 0 10px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.help-list {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 8px 16px;
+}
+
+.help-list dt {
+    font-weight: 600;
+}
+
+.help-list + p {
+    margin-top: 12px;
+}
+
+.help-statuses {
+    grid-template-columns: 160px 1fr;
+    align-items: center;
+}
+
+/* Small copies of an Epic's title bar */
+.help-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 10px;
+    border: 2px solid var(--sample-fill);
+    border-radius: 6px;
+    background: var(--sample-fill);
+    color: white;
+}
+
+.help-bar.not-started {
+    border-color: var(--sample-medium);
+    background: white;
+    color: var(--sample-fill);
+}
+
+.help-bar.in-progress {
+    background: linear-gradient(to right, var(--sample-fill) 40%, var(--sample-medium) 40%);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+}
+
+.help-bar.delayed {
+    border-color: #D32F2F; /* DELAY_COLOR in script.js */
+}
+
+.help-bar .delay-tag {
+    margin-left: 0;
+    text-shadow: none;
+}
+
+@media (max-width: 520px) {
+    .help-list {
+        grid-template-columns: 1fr;
+        gap: 2px;
+    }
+
+    .help-list dd {
+        margin-bottom: 8px;
+    }
 }
 
 /* Dragging needs a mouse, so phones and small tablets get a heads-up */

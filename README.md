@@ -20,6 +20,7 @@ The demo shows a sample roadmap for a made-up personal finance app.
 - **Dates that stay in sync:** moving an epic brings its features and milestones along, and features can't be dragged outside their epic
 - **Progress and status:** an epic's progress is the average of its features, and its status updates as they start and finish. "Delayed" is always set by hand.
 - **Undo and history:** undo or redo changes, or open the history to see what changed and revert a single change
+- **Built-in help:** the **?** button explains the colors, statuses, and drag-and-drop
 - **Zoom and date ranges:** fit the whole roadmap on screen, or focus on a quarter, a year, or custom dates
 
 ## Where your changes are saved

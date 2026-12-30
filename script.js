@@ -244,6 +244,7 @@ class RoadmapApp {
         this.loadView();
         this.setupEventListeners();
         this.setupReset();
+        this.setupHelp();
         this.applyViewChrome();
         this.refresh();
         // Reopen where you left off
@@ -608,6 +609,25 @@ class RoadmapApp {
                 ['Beta opens', 'Invite-only release.', 10],
                 ['Full release', 'Available to all users.', 15]
             ]
+        });
+        // Small Epics that overlap another one in the same workstream, so its lane shows them stacked
+        add({
+            workstream: 'Mobile App', title: 'Dark Mode', weeks: [-1, 9],
+            description: 'A darker look that\u2019s easier on the eyes at night. Runs alongside Flexible Budgeting.',
+            features: [
+                ['New colors', 'Update every screen and chart.', -1, 5, 30],
+                ['Contrast check', 'Make sure all text is easy to read.', 5, 9, 0]
+            ],
+            milestones: []
+        });
+        add({
+            workstream: 'Platform', title: 'Faster Loading', weeks: [-4, 6],
+            description: 'Open the app and its reports more quickly. Runs alongside the Security Upgrade.',
+            features: [
+                ['Find slow screens', 'Measure load times on older phones.', -4, -1, 100],
+                ['Speed fixes', 'Start with the five slowest screens.', 0, 6, 10]
+            ],
+            milestones: []
         });
         add({
             workstream: 'Insights & AI', title: 'AI Money Assistant', weeks: [0, 17],
@@ -1254,13 +1274,14 @@ class RoadmapApp {
     }
 
     isModalOpen() {
-        return ['entityDialog', 'confirmDialog', 'choiceDialog'].some(id => $(id).classList.contains('active'));
+        return ['entityDialog', 'confirmDialog', 'choiceDialog', 'helpDialog'].some(id => $(id).classList.contains('active'));
     }
 
     handleKeyDown(e) {
         if (e.key === 'Escape') {
             this.toggleColorPopover(false);
             this.closeWsPicker();
+            this.closeHelp(); // nothing to lose here, unlike the windows with fields
             return;
         }
 
@@ -1724,6 +1745,33 @@ class RoadmapApp {
         $('entityDialog').classList.remove('active');
         this.dialogMode = null;
         this.editingEntity = null;
+    }
+
+    // ---------- Help ----------
+    setupHelp() {
+        // The sample title bars use the same shades as real Epics (see createEpicElement)
+        const hex = WORKSTREAM_COLORS[0].hex;
+        const dialog = $('helpDialog');
+        dialog.style.setProperty('--sample-medium', lightenHex(hex, EPIC_IN_PROGRESS_LIGHTEN));
+        dialog.style.setProperty('--sample-fill', darkenHex(hex, EPIC_FILL_DARKEN));
+
+        $('helpBtn').addEventListener('click', () => this.openHelp());
+        $('helpClose').addEventListener('click', () => this.closeHelp());
+    }
+
+    openHelp() {
+        this.closeWsPicker();
+        $('helpDialog').classList.add('active');
+        document.querySelector('.container').inert = true; // keeps the Tab key inside the window
+        $('helpBody').scrollTop = 0;
+        $('helpClose').focus();
+    }
+
+    closeHelp() {
+        if (!$('helpDialog').classList.contains('active')) return;
+        $('helpDialog').classList.remove('active');
+        document.querySelector('.container').inert = false;
+        $('helpBtn').focus();
     }
 
     // ---------- Reset demo ----------

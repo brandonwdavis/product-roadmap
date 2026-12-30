@@ -23,6 +23,7 @@
                 </nav>
             </div>
             <div class="header-controls">
+                <button type="button" id="helpBtn" class="help-btn" title="How this roadmap works" aria-label="Help" aria-haspopup="dialog">?</button>
                 <div class="date-range-selector">
                     <label for="rangeSelect">Show:</label>
                     <select id="rangeSelect" title="Pick a quick date range">
@@ -187,6 +188,97 @@
                 <p id="choiceMessage"></p>
             </div>
             <div class="dialog-footer" id="choiceFooter"></div>
+        </div>
+    </div>
+
+    <!-- Help (the "?" button). The sample bars get their colors from setupHelp in script.js -->
+    <div id="helpDialog" class="dialog-overlay">
+        <div class="dialog-content help-dialog" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+            <div class="dialog-header">
+                <h2 id="helpTitle">How this roadmap works</h2>
+            </div>
+            <div class="dialog-body" id="helpBody" tabindex="0">
+                <p>Drag items to change the plan, and double-click them to edit the details. This is a demo, so try anything: you can undo changes or reset it.</p>
+
+                <h3>What&rsquo;s on the roadmap</h3>
+                <dl class="help-list">
+                    <dt>Workstream</dt>
+                    <dd>An ongoing body of work, such as Mobile App. It sets the color of everything in it. Gray means unassigned.</dd>
+                    <dt>Epic</dt>
+                    <dd>A large piece of work, shown as a box. It can belong to one workstream.</dd>
+                    <dt>Feature</dt>
+                    <dd>A smaller piece of work inside an epic, shown as a bar.</dd>
+                    <dt>Milestone</dt>
+                    <dd>A key date inside an epic, shown as a diamond.</dd>
+                </dl>
+
+                <h3>The two views</h3>
+                <dl class="help-list">
+                    <dt>Timeline</dt>
+                    <dd>One list of epics. Drag them up or down to put them in priority order.</dd>
+                    <dt>Workstream</dt>
+                    <dd>Epics grouped into a lane for each workstream. Epics that overlap in time are stacked, so you can see work happening at once.</dd>
+                </dl>
+
+                <h3>What the title bars mean</h3>
+                <dl class="help-list help-statuses">
+                    <dt><span class="help-bar not-started">Not started</span></dt>
+                    <dd>White title bar. No work has started.</dd>
+                    <dt><span class="help-bar in-progress">In progress</span></dt>
+                    <dd>Shaded title bar. The darker part shows how much is done.</dd>
+                    <dt><span class="help-bar completed">Completed</span></dt>
+                    <dd>Dark all the way across. Every feature is done.</dd>
+                    <dt><span class="help-bar in-progress delayed">Late <span class="delay-tag">Delayed</span></span></dt>
+                    <dd>Red outline and a tag. You choose this status yourself when something is running late.</dd>
+                </dl>
+                <p>An epic&rsquo;s percentage is the average of its features. When a feature starts, its epic changes to In Progress. When every feature reaches 100%, the epic changes to Completed.</p>
+
+                <h3>Drag to change the plan</h3>
+                <dl class="help-list">
+                    <dt>Left or right</dt>
+                    <dd>Changes the dates of an epic, feature, or milestone. Moving an epic brings everything inside it along.</dd>
+                    <dt>Either end</dt>
+                    <dd>Drag the edge of an epic or feature to make it longer or shorter.</dd>
+                    <dt>Up or down</dt>
+                    <dd>Reorders features within their epic. An epic changes priority in the Timeline view, or moves to another workstream in the Workstream view. Drag a workstream by its name to reorder the lanes.</dd>
+                </dl>
+                <p>Features and milestones stay within their epic&rsquo;s dates. To move one past the edge, make the epic longer first.</p>
+
+                <h3>Add, edit, or delete</h3>
+                <dl class="help-list">
+                    <dt>Add</dt>
+                    <dd>Use <strong>Create</strong>. In the Workstream view, you can also add a workstream there, or click <strong>+</strong> in a lane to add epics to it.</dd>
+                    <dt>Edit or delete</dt>
+                    <dd>Double-click an item. For a workstream, double-click its name.</dd>
+                    <dt>See details</dt>
+                    <dd>Hold the pointer over an item to see its full name, dates, and status.</dd>
+                </dl>
+
+                <h3>Find your way around</h3>
+                <dl class="help-list">
+                    <dt>Today</dt>
+                    <dd>The dashed blue line marks today. The <strong>Today</strong> button scrolls to it.</dd>
+                    <dt>Show and Dates</dt>
+                    <dd>Choose the period you see. Epics outside it are hidden, not deleted.</dd>
+                    <dt>Zoom</dt>
+                    <dd>Use <strong>&minus;</strong> and <strong>+</strong>, or hold Ctrl and turn the mouse wheel. <strong>Fit</strong> shows the whole period.</dd>
+                    <dt>Collapse</dt>
+                    <dd>Click the arrow on an epic to hide its features and milestones, or use <strong>Collapse all</strong>.</dd>
+                </dl>
+
+                <h3>Undo and saving</h3>
+                <dl class="help-list">
+                    <dt>Undo and redo</dt>
+                    <dd>Use the buttons, or Ctrl+Z and Ctrl+Y. <strong>History</strong> lists recent changes and lets you revert just one.</dd>
+                    <dt>Saving</dt>
+                    <dd>Changes save automatically in this browser only. Nobody else can see them.</dd>
+                    <dt>Reset demo</dt>
+                    <dd>Brings back the sample roadmap and clears your changes. This can&rsquo;t be undone.</dd>
+                </dl>
+            </div>
+            <div class="dialog-footer">
+                <button type="button" id="helpClose" class="btn-primary">Close</button>
+            </div>
         </div>
     </div>
 

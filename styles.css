@@ -1,0 +1,1612 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background-color: #f5f5f5;
+    color: #333;
+}
+
+body.is-dragging {
+    user-select: none;
+}
+
+body.is-reordering,
+body.is-reordering * {
+    cursor: grabbing !important;
+}
+
+/* Epic picked up for reordering */
+.epic-container.dragging.reordering {
+    z-index: 5;
+    opacity: 1;
+    outline: 2px dashed rgba(0,0,0,0.35);
+    outline-offset: 3px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+
+/* Feature row picked up for reordering */
+.feature-row.reordering {
+    z-index: 5;
+}
+
+.feature-row.reordering .feature-bar {
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    opacity: 1;
+}
+
+.feature-row.reordering::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: -3px;
+    bottom: -3px;
+    border: 1px dashed rgba(0,0,0,0.35);
+    border-radius: 4px;
+    background: rgba(255,255,255,0.5);
+}
+
+/* Full-height layout: the timeline scrolls inside the window, so the
+   horizontal scroll bar always sits at the bottom of the screen */
+.container {
+    max-width: 100%;
+    margin: 0 auto;
+    background: white;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+header,
+.toolbar {
+    flex: none;
+}
+
+/* ---------- Zoom toolbar ---------- */
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 30px;
+    border-bottom: 1px solid #e0e0e0;
+    font-size: 13px;
+}
+
+.zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.toolbar-label {
+    font-weight: 500;
+    margin-right: 4px;
+}
+
+.zoom-btn,
+.zoom-preset,
+.today-btn {
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: white;
+    color: #333;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.zoom-btn {
+    width: 28px;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.zoom-btn:hover:not(:disabled),
+.zoom-preset:hover,
+.today-btn:hover {
+    background: #f0f0f0;
+}
+
+.zoom-btn:disabled {
+    color: #bbb;
+    cursor: default;
+}
+
+.zoom-preset.active {
+    background: #2196F3;
+    border-color: #2196F3;
+    color: white;
+}
+
+.toolbar-hint {
+    color: #999;
+    font-size: 12px;
+}
+
+.toolbar-spacer {
+    flex: 1;
+}
+
+.collapse-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+}
+
+/* ---------- Collapse / expand Epics ---------- */
+
+.epic-header {
+    position: relative; /* for the collapsed progress fill */
+}
+
+.epic-header > span,
+.epic-toggle {
+    position: relative;
+    z-index: 1;
+}
+
+.epic-toggle {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: -2px 2px -2px -6px;
+    padding: 0;
+    border: none;
+    border-radius: 3px;
+    background: transparent;
+    color: inherit; /* white on full-color title bars, dark on light (Not Started) ones */
+    font-size: 11px;
+    line-height: 20px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.epic-toggle:hover {
+    background: rgba(255,255,255,0.25);
+}
+
+/* Title (and its Delayed tag, if any) on the left; count and percent pushed to the right */
+.epic-header .epic-title {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.epic-header .epic-count,
+.epic-header .epic-progress {
+    margin-left: auto;
+}
+
+.epic-header .epic-count + .epic-progress {
+    margin-left: 0;
+}
+
+/* Very short Epics: less side padding so more of the title fits (fitEpicHeader in script.js) */
+.epic-header.compact {
+    padding-left: 8px;
+    padding-right: 6px;
+}
+
+/* Collapsed: only the title bar is shown */
+.epic-container.collapsed .epic-header {
+    border-radius: 5px;
+}
+
+.epic-header-progress {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+}
+
+.epic-count {
+    flex: none;
+    font-size: 12px;
+    font-weight: normal;
+    opacity: 0.9;
+}
+
+.history-controls {
+    display: flex;
+    gap: 6px;
+}
+
+.toolbar-btn {
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: white;
+    color: #333;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.toolbar-btn:hover:not(:disabled) {
+    background: #f0f0f0;
+}
+
+.toolbar-btn:disabled {
+    color: #bbb;
+    cursor: default;
+}
+
+.toolbar-btn.active {
+    background: #2196F3;
+    border-color: #2196F3;
+    color: white;
+}
+
+/* ---------- Drag tooltip ---------- */
+
+.drag-tooltip {
+    display: none;
+    position: fixed;
+    z-index: 3000;
+    padding: 6px 10px;
+    background: rgba(33, 33, 33, 0.92);
+    color: white;
+    font-size: 12px;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+
+/* ---------- Undo message ---------- */
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 2500;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    max-width: min(720px, 90vw);
+    padding: 10px 12px 10px 16px;
+    background: #323232;
+    color: white;
+    font-size: 13px;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 12px);
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.toast.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+}
+
+.toast-action {
+    flex: none;
+    padding: 4px 10px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: #90CAF9;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.toast-action:hover {
+    background: rgba(255,255,255,0.1);
+}
+
+/* ---------- Change history panel ---------- */
+
+.history-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 1500;
+    width: 400px;
+    max-width: 90vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: white;
+    box-shadow: -4px 0 16px rgba(0,0,0,0.15);
+    transform: translateX(105%);
+    transition: transform 0.2s;
+}
+
+.history-panel.open {
+    transform: translateX(0);
+}
+
+.history-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.history-header h2 {
+    flex: 1;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.history-clear,
+.history-close {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: #666;
+}
+
+.history-clear {
+    font-size: 13px;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.history-close {
+    font-size: 22px;
+    line-height: 1;
+    padding: 0 4px;
+}
+
+.history-clear:hover,
+.history-close:hover {
+    color: #333;
+    background: #f0f0f0;
+}
+
+.history-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+}
+
+.history-empty {
+    padding: 24px 20px;
+    color: #999;
+    font-size: 13px;
+}
+
+.history-entry {
+    padding: 12px 20px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.history-entry.undone {
+    opacity: 0.5;
+}
+
+.history-meta {
+    font-size: 11px;
+    color: #999;
+    margin-bottom: 2px;
+}
+
+.history-desc {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.history-details {
+    list-style: none;
+    font-size: 12px;
+    color: #555;
+    line-height: 1.5;
+}
+
+.history-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.history-actions button {
+    padding: 3px 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: white;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.history-actions button:hover {
+    background: #f0f0f0;
+}
+
+header {
+    padding: 20px 30px;
+    background: white;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+h1 {
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.header-controls {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
+.date-range-selector {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.date-range-selector label {
+    font-weight: 500;
+}
+
+/* Header controls share the toolbar's 28px height so every button on the page lines up */
+.date-range-selector select {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+    background: white;
+}
+
+.date-range-selector .range-dates-label {
+    margin-left: 8px;
+}
+
+.date-range-selector input {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.date-range-selector button {
+    height: 28px;
+    padding: 0 14px;
+    background: #2196F3;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.date-range-selector button:hover {
+    background: #1976D2;
+}
+
+.create-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+/* Primary action: same 28px height as the other toolbar buttons;
+   the green fill and bold text make it the one that stands out */
+.create-btn {
+    height: 28px;
+    padding: 0 14px;
+    background: #4CAF50;
+    color: white;
+    border: 1px solid #43A047;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.create-btn:hover {
+    background: #45a049;
+}
+
+.dropdown-content {
+    display: none;
+    position: absolute;
+    right: 0;
+    background-color: white;
+    min-width: 120px;
+    box-shadow: 0px 8px 16px rgba(0,0,0,0.2);
+    z-index: 1000;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.dropdown-content a {
+    color: #333;
+    padding: 12px 16px;
+    text-decoration: none;
+    display: block;
+}
+
+.dropdown-content a:hover {
+    background-color: #f1f1f1;
+}
+
+.create-dropdown:hover .dropdown-content,
+.create-dropdown:focus-within .dropdown-content {
+    display: block;
+}
+
+/* ---------- Save status and Reset demo ---------- */
+
+.demo-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.save-status {
+    color: #777;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.save-status.error {
+    color: #C62828;
+    font-weight: 600;
+}
+
+.choice-dialog {
+    max-width: 480px;
+}
+
+.choice-dialog .dialog-body p {
+    line-height: 1.5;
+}
+
+/* The toolbar gets crowded on narrower screens; the zoom tip is the first thing to go */
+@media (max-width: 1600px) {
+    .toolbar-hint {
+        display: none;
+    }
+}
+
+/* Sits just below the button, with no gap the mouse could fall through */
+.toolbar .dropdown-content {
+    top: 100%;
+}
+
+.toolbar .create-dropdown {
+    margin-left: 4px;
+}
+
+/* ---------- Timeline ---------- */
+
+.timeline-container {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    /* Always reserve scrollbar space so "Fit" doesn't jump when a scrollbar appears */
+    scrollbar-gutter: stable;
+    /* No top padding, so the sticky date bar pins flush to the top */
+    padding: 0 30px 30px;
+}
+
+/* Shared coordinate space for header, indicator, and epics */
+.timeline-inner {
+    position: relative;
+    padding-top: 40px; /* room for the current-day pin */
+}
+
+/* Date bar stays visible at the top while scrolling down */
+.timeline-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #f0f0f0;
+    /* Top/bottom borders only, so the header lines up exactly with the day scale */
+    border-top: 1px solid #d6d6d6;
+    border-bottom: 1px solid #d6d6d6;
+    overflow: hidden;
+}
+
+.header-quarters,
+.header-weeks {
+    display: flex;
+}
+
+.header-weeks {
+    border-top: 1px solid #e2e2e2;
+    background: #f7f7f7;
+}
+
+.week {
+    flex: none;
+    padding: 3px 0 3px 4px;
+    font-size: 10px;
+    color: #999;
+    border-left: 1px solid #e6e6e6;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.week:first-child {
+    border-left: none;
+}
+
+.quarter {
+    flex: none;
+    border-right: 1px solid #d6d6d6;
+    overflow: hidden;
+}
+
+.quarter:last-child {
+    border-right: none;
+}
+
+.quarter-label {
+    padding: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    color: #666;
+    background: #e6e6e6;
+    border-bottom: 1px solid #d6d6d6;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.months {
+    display: flex;
+}
+
+.month {
+    flex: none;
+    padding: 6px 0;
+    text-align: center;
+    font-size: 11px;
+    color: #888;
+    border-right: 1px solid #e2e2e2;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.month:last-child {
+    border-right: none;
+}
+
+/* ---------- Current day indicator ---------- */
+
+.current-day-indicator {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    z-index: 150;
+    pointer-events: none;
+}
+
+/* Tall rounded tag with a short point at the bottom, centered on today's date.
+   drop-shadow (not box-shadow) so the body and point share one outline shadow. */
+.indicator-pin {
+    position: absolute;
+    top: 10px;
+    left: -6px;
+    width: 12px;
+    height: 18px;
+    background: #4A90D9;
+    border-radius: 3px 3px 2px 2px;
+    filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.3));
+}
+
+/* The point: a small square turned 45° so its lower corner sits on the line */
+.indicator-pin::after {
+    content: '';
+    position: absolute;
+    left: 3px;
+    bottom: -3px;
+    width: 6px;
+    height: 6px;
+    background: inherit;
+    transform: rotate(45deg);
+}
+
+.indicator-line {
+    position: absolute;
+    top: 32px;
+    bottom: 0;
+    left: -1px;
+    border-left: 2px dashed #4A90D9;
+    opacity: 0.8;
+}
+
+/* ---------- Epics & features ---------- */
+
+.roadmap-content {
+    margin-top: 20px;
+    padding: 4px 0 20px;
+    min-height: 200px;
+    /* Clip items that extend past the selected date range */
+    overflow: hidden;
+    overflow-x: clip;
+    overflow-y: visible;
+}
+
+.empty-state {
+    padding: 40px 0;
+    text-align: center;
+    color: #999;
+    font-size: 14px;
+}
+
+/* Each epic is its own block, so epics stack vertically */
+.epic-container {
+    position: relative;
+    margin-bottom: 24px;
+    border: 2px solid;
+    border-radius: 8px;
+    transition: box-shadow 0.2s;
+}
+
+.epic-container:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.epic-container.dragging {
+    opacity: 0.85;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+}
+
+.epic-header {
+    padding: 10px 14px;
+    font-weight: 600;
+    font-size: 14px;
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    cursor: grab;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.epic-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.epic-progress {
+    font-size: 12px;
+    font-weight: normal;
+    opacity: 0.9;
+    flex: none;
+}
+
+.epic-body {
+    position: relative;
+    padding: 12px 0;
+    min-height: 40px;
+    /* Cancel the epic's 2px side borders so feature bars sit exactly on their dates */
+    margin: 0 -2px;
+}
+
+.resize-handle {
+    position: absolute;
+    top: 0;
+    width: 8px;
+    height: 100%;
+    cursor: ew-resize;
+    z-index: 10;
+}
+
+.resize-handle:hover {
+    background: rgba(0,0,0,0.15);
+}
+
+.resize-handle-left {
+    left: 0;
+    border-radius: 6px 0 0 6px;
+}
+
+.resize-handle-right {
+    right: 0;
+    border-radius: 0 6px 6px 0;
+}
+
+/* One row per feature, stacked vertically within the epic */
+.feature-row {
+    position: relative;
+    height: 37px; /* 17px title + 2px gap + 18px bar */
+    margin-bottom: 8px;
+}
+
+.feature-row:last-child {
+    margin-bottom: 0;
+}
+
+/* Title above the bar; it can extend past the bar's end */
+.feature-label {
+    position: absolute;
+    top: 0;
+    height: 17px;
+    line-height: 17px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: grab;
+}
+
+.feature-label.dragging {
+    opacity: 0.85;
+}
+
+.feature-bar {
+    position: absolute;
+    top: 19px;
+    height: 18px;
+    min-width: 8px;
+    border-radius: 4px;
+    cursor: grab;
+    overflow: hidden;
+}
+
+/* Thin outline in the completed-work color (set as --bar-color in script.js),
+   so the bar's length stays visible even when little work is done */
+.feature-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--bar-color, rgba(0,0,0,0.3));
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.feature-bar:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+
+.feature-bar.dragging {
+    opacity: 0.85;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+/* Hover either end of a Feature bar to change its start/end date */
+.feature-resize {
+    position: absolute;
+    top: 0;
+    width: 7px;
+    height: 100%;
+    z-index: 2;
+    cursor: ew-resize;
+}
+
+.feature-resize-left {
+    left: 0;
+}
+
+.feature-resize-right {
+    right: 0;
+}
+
+.feature-resize:hover {
+    background: rgba(255,255,255,0.45);
+}
+
+/* ---------- Milestones (diamonds along the top of an Epic) ---------- */
+
+.milestone-strip {
+    position: relative;
+    margin-bottom: 8px;
+}
+
+.milestone {
+    position: absolute;
+    width: 0;
+    height: 22px;
+    z-index: 3;
+}
+
+.milestone-diamond {
+    position: absolute;
+    top: 5px;
+    left: -6px;
+    width: 12px;
+    height: 12px;
+    transform: rotate(45deg);
+    border: 2px solid white;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
+    cursor: grab;
+}
+
+.milestone:hover .milestone-diamond {
+    transform: rotate(45deg) scale(1.2);
+}
+
+.milestone-label {
+    position: absolute;
+    top: 0;
+    line-height: 22px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: grab;
+}
+
+.milestone.dragging {
+    opacity: 0.85;
+}
+
+/* Dotted line from a diamond down through its own Epic */
+.milestone-guide {
+    position: absolute;
+    bottom: 0;
+    width: 0;
+    border-left: 1px dashed;
+    pointer-events: none;
+}
+
+/* Brief highlight when jumping to an item from the history panel */
+@keyframes flash-outline {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+    25%, 75% { box-shadow: 0 0 0 4px rgba(255, 193, 7, 0.95); }
+}
+
+.epic-container.flash,
+.feature-bar.flash {
+    animation: flash-outline 1s ease-in-out 2;
+}
+
+.milestone.flash .milestone-diamond {
+    animation: flash-outline 1s ease-in-out 2;
+}
+
+.feature-progress {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    /* Completed work: a slightly darker shade of the Epic color, set in script.js */
+    transition: width 0.3s;
+}
+
+/* ---------- Dialogs ---------- */
+
+.dialog-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 2000;
+    justify-content: center;
+    align-items: center;
+}
+
+.dialog-overlay.active {
+    display: flex;
+}
+
+.dialog-content {
+    background: white;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+
+.confirm-dialog {
+    max-width: 400px;
+}
+
+.dialog-header {
+    padding: 20px;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.dialog-header h2 {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.dialog-body {
+    padding: 20px;
+}
+
+.dialog-body p {
+    line-height: 1.6;
+}
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.required {
+    color: #f44336;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    font-family: inherit;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: #2196F3;
+}
+
+.dialog-footer {
+    padding: 20px;
+    border-top: 1px solid #e0e0e0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.dialog-footer button {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.btn-primary {
+    background: #2196F3;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #1976D2;
+}
+
+.btn-success {
+    background: #4CAF50;
+    color: white;
+}
+
+.btn-success:hover {
+    background: #45a049;
+}
+
+/* Pushes Delete to the left edge of the dialog footer, apart from Cancel/Save */
+.dialog-footer .footer-left {
+    margin-right: auto;
+}
+
+.btn-delete {
+    background: #f44336;
+    color: white;
+}
+
+.btn-delete:hover {
+    background: #d32f2f;
+}
+
+.btn-cancel {
+    background: #e0e0e0;
+    color: #333;
+}
+
+.btn-cancel:hover {
+    background: #d0d0d0;
+}
+
+.field-hint {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #777;
+}
+
+/* ---------- Workstream color picker ---------- */
+/* Epic and Feature colors come from their workstream (WORKSTREAM_COLORS in script.js) */
+
+.epic-header {
+    color: white; /* Not Started title bars set a dark text color inline */
+}
+
+.color-picker {
+    position: relative;
+    align-items: center;
+    gap: 8px;
+}
+
+.color-picker-label {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Circle showing the selected color */
+.color-current {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 2px solid white;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.25);
+    cursor: pointer;
+}
+
+.color-current:hover {
+    box-shadow: 0 0 0 2px rgba(0,0,0,0.4);
+}
+
+/* Square box of choices that opens below the circle */
+.color-popover {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 10;
+    padding: 12px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+}
+
+.color-popover.open {
+    display: block;
+}
+
+.color-swatches {
+    display: grid;
+    grid-template-columns: repeat(4, 28px);
+    gap: 10px;
+}
+
+.color-swatch {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.15);
+    transition: transform 0.1s;
+}
+
+.color-swatch:hover {
+    transform: scale(1.1);
+}
+
+.color-swatch.selected {
+    box-shadow: 0 0 0 2px white, 0 0 0 4px #333;
+}
+
+/* ---------- View tabs (Timeline Roadmap | Workstream Roadmap) ---------- */
+
+/* Way back to the main website */
+.back-link {
+    display: inline-block;
+    padding: 2px 0;
+    color: #555;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+    color: #333;
+    text-decoration: underline;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.view-tabs {
+    display: flex;
+    gap: 4px;
+    align-self: stretch;
+    align-items: stretch;
+    margin: -20px 0; /* tabs run the full height of the header so the underline sits on its border */
+}
+
+.view-tab {
+    padding: 0 14px;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: #666;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.view-tab:hover {
+    color: #333;
+    background: #f7f7f7;
+}
+
+.view-tab.active {
+    color: #1976D2;
+    border-bottom-color: #2196F3;
+}
+
+/* Create > Workstream only on the Workstream view */
+.dropdown-content a.ws-only {
+    display: none;
+}
+
+body.view-workstream .dropdown-content .ws-only {
+    display: block;
+}
+
+/* ---------- Workstream Roadmap ---------- */
+
+/* Room on the left for each lane's vertical name; the dates start after it */
+body.view-workstream .timeline-inner {
+    margin-left: 44px; /* WS_GUTTER in script.js */
+}
+
+/* Lanes extend into that column, so the timeline-wide clipping is done per lane instead */
+.roadmap-content.ws-mode {
+    overflow: visible;
+}
+
+.ws-lane {
+    position: relative;
+    display: flex;
+    margin-left: -44px; /* WS_GUTTER */
+    margin-bottom: 10px;
+    border-radius: 6px;
+}
+
+.ws-lane.reordering {
+    z-index: 5;
+    outline: 2px dashed rgba(0,0,0,0.35);
+    outline-offset: 2px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+}
+
+.ws-lane.drop-target {
+    outline: 2px dashed var(--lane-color);
+    outline-offset: -2px;
+}
+
+.ws-lane.flash {
+    animation: flash-outline 1s ease-in-out 2;
+}
+
+/* Vertical name, reading bottom to top; stays in view when scrolled sideways */
+.ws-lane-label {
+    position: sticky;
+    left: 0;
+    z-index: 20;
+    flex: none;
+    width: 40px;
+    margin-right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px 0 0 6px;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: grab;
+}
+
+/* The label sticks at the scroll area's padding edge (30px in, see .timeline-container).
+   Cover the strip to its left and the 4px gap to its right, so Epics scrolled sideways
+   disappear behind the label instead of peeking out around it. */
+.ws-lane-label::before,
+.ws-lane-label::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+}
+
+.ws-lane-label::before {
+    left: -30px;
+    width: 30px;
+    background: white; /* .container background */
+}
+
+.ws-lane-label::after {
+    right: -4px;
+    width: 4px;
+    background: linear-gradient(var(--lane-tint), var(--lane-tint)) white; /* same tint as the lane */
+}
+
+/* A lane being dragged keeps its full outline and shadow */
+.ws-lane.reordering .ws-lane-label::before {
+    display: none;
+}
+
+.ws-lane-label span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-height: calc(100% - 16px);
+}
+
+.ws-unassigned .ws-lane-label {
+    cursor: default;
+}
+
+.ws-lane-body {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden; /* Epics past the selected dates are cut off at the lane edge */
+}
+
+.ws-lane .epic-container {
+    margin-bottom: 0;
+}
+
+/* An Epic being dragged to another workstream */
+.ws-lane .epic-container.ws-moving {
+    z-index: 30;
+    opacity: 0.9;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+
+/* While moving an Epic between lanes, let it show over neighboring lanes */
+body.is-reordering .ws-lane-body {
+    overflow: visible;
+}
+
+.ws-empty {
+    position: absolute;
+    top: 50%;
+    left: 16px;
+    transform: translateY(-50%);
+    color: #999;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* White "+" at the far right of the lane; stays in view when scrolled sideways */
+.ws-add-col {
+    position: sticky;
+    right: 0;
+    z-index: 20;
+    flex: none;
+    width: 0;
+}
+
+.ws-add-btn {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    width: 28px;
+    height: 28px;
+    margin-top: -14px;
+    padding: 0;
+    border: 2px solid white;
+    border-radius: 50%;
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 22px;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+}
+
+.ws-add-btn:hover {
+    transform: scale(1.1);
+}
+
+/* "+" menu */
+.ws-picker {
+    display: none;
+    position: fixed;
+    z-index: 1200;
+    width: 320px;
+    padding: 8px 0;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+.ws-picker.open {
+    display: block;
+}
+
+.ws-picker-title {
+    padding: 6px 14px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border-bottom: 1px solid #eee;
+}
+
+.ws-picker-list {
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 4px 0;
+}
+
+.ws-picker-item {
+    display: block;
+    width: 100%;
+    padding: 6px 14px;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ws-picker-item:hover {
+    background: #f1f1f1;
+}
+
+.ws-picker-name {
+    display: block;
+    font-size: 13px;
+    color: #333;
+}
+
+.ws-picker-where {
+    display: block;
+    font-size: 11px;
+    color: #888;
+}
+
+.ws-picker-empty {
+    padding: 8px 14px;
+    font-size: 12px;
+    color: #999;
+}
+
+.ws-picker-new {
+    display: block;
+    width: calc(100% - 16px);
+    margin: 6px 8px 0;
+    padding: 6px 10px;
+    border: 1px dashed #bbb;
+    border-radius: 4px;
+    background: white;
+    color: #1976D2;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ws-picker-new:hover {
+    background: #f5f9ff;
+}
+
+/* Editable dropdowns are white like the other fields (some browsers default them to gray) */
+.form-group select {
+    background-color: white;
+}
+
+/* Read-only Workstream field on Features */
+.form-group select:disabled {
+    background: #f3f3f3;
+    color: #777;
+    cursor: not-allowed;
+}
+
+/* Cover the lane-name column next to the pinned date bar, so lane names
+   scroll underneath it like everything else */
+body.view-workstream .timeline-header {
+    box-shadow: -44px 0 0 white;
+}
+
+/* Tall windows: the title and buttons stay put and only the fields scroll */
+.dialog-content {
+    display: flex;
+    flex-direction: column;
+    overflow: visible; /* the color popover may extend past the header */
+}
+
+.dialog-content > .dialog-header,
+.dialog-content > .dialog-footer {
+    flex: none;
+}
+
+.dialog-content > .dialog-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* ---------- Status ---------- */
+
+/* Light title bars (Not Started, In Progress, Delayed): white text gets a soft shadow so it
+   stays readable on the light shade, and the arrow's hover shade is dark */
+.epic-header.light {
+    text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+}
+
+.epic-header.light .epic-toggle:hover,
+.epic-header.outlined .epic-toggle:hover {
+    background: rgba(0,0,0,0.08);
+}
+
+/* Not Started: white title bar with text in the workstream's dark shade (set in script.js) */
+.epic-header.outlined {
+    text-shadow: none;
+}
+
+/* Delayed: the red replaces the item's own outline. Epics set their red border in
+   script.js; Feature bars swap their thin outline for a 2px red one. */
+.feature-bar.delayed::after {
+    border: 2px solid #D32F2F; /* DELAY_COLOR in script.js */
+}
+
+/* "Delayed" badge: white with red text, after Epic and Feature titles */
+.delay-tag {
+    display: inline-block;
+    flex: none;
+    height: 16px;
+    margin-left: 4px;
+    padding: 0 6px;
+    border: 1px solid #D32F2F;
+    border-radius: 8px;
+    background: white;
+    color: #C62828;
+    font-size: 10px; /* DELAY_TAG_FONT in script.js */
+    font-weight: 700;
+    line-height: 14px;
+    vertical-align: 1px;
+    white-space: nowrap;
+}
+
+.epic-header .delay-tag {
+    margin-left: 0; /* the title bar already spaces its items */
+    text-shadow: none;
+}
+
+/* Dragging needs a mouse, so phones and small tablets get a heads-up */
+.small-screen-note {
+    display: none;
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+    .small-screen-note {
+        display: block;
+        margin: 0;
+        padding: 8px 16px;
+        background: #FFF3E0;
+        color: #7A3E00;
+        font-size: 13px;
+        text-align: center;
+    }
+}

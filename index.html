@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Roadmap</title>
+    <meta name="description" content="An interactive product roadmap: drag, resize and track epics, features and milestones.">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <p class="small-screen-note">This demo is best viewed on a desktop, with a mouse.</p>
+        <header>
+            <div class="header-left">
+                <div class="page-title">
+                    <a class="back-link" href="https://www.brandonwdavis.com/#projects" title="Back to Brandon Davis's website"><span aria-hidden="true">&larr;</span> Brandon Davis</a>
+                    <h1>Product Roadmap</h1>
+                </div>
+                <!-- Two views of the same roadmap -->
+                <nav class="view-tabs" role="tablist" aria-label="Roadmap view">
+                    <button type="button" class="view-tab active" role="tab" data-view="timeline" aria-selected="true">Timeline Roadmap</button>
+                    <button type="button" class="view-tab" role="tab" data-view="workstream" aria-selected="false">Workstream Roadmap</button>
+                </nav>
+            </div>
+            <div class="header-controls">
+                <div class="date-range-selector">
+                    <label for="rangeSelect">Show:</label>
+                    <select id="rangeSelect" title="Pick a quick date range">
+                        <option value="quarter">This Quarter</option>
+                        <option value="year">This Year</option>
+                        <option value="next12">Next 12 Months</option>
+                        <option value="all">All</option>
+                        <option value="custom" hidden>Custom</option>
+                    </select>
+                    <label for="startDate" class="range-dates-label">Dates:</label>
+                    <input type="date" id="startDate">
+                    <span>to</span>
+                    <input type="date" id="endDate">
+                    <button id="applyDateRange">Apply</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="toolbar">
+            <div class="zoom-controls" role="group" aria-label="Zoom">
+                <span class="toolbar-label">Zoom:</span>
+                <button id="zoomOut" class="zoom-btn" title="Zoom out" aria-label="Zoom out">&minus;</button>
+                <button class="zoom-preset" data-zoom="fit" title="Show the whole date range">Fit</button>
+                <button id="zoomIn" class="zoom-btn" title="Zoom in" aria-label="Zoom in">+</button>
+            </div>
+            <button id="zoomToday" class="today-btn" title="Scroll to today">Today</button>
+            <div class="collapse-controls" role="group" aria-label="Epics">
+                <span class="toolbar-label">Epics:</span>
+                <button id="collapseAll" class="toolbar-btn" title="Hide all Features and show just the Epic bars">Collapse all</button>
+                <button id="expandAll" class="toolbar-btn" title="Show the Features in every Epic">Expand all</button>
+            </div>
+            <span class="toolbar-hint">Tip: Ctrl + mouse wheel zooms around the pointer</span>
+            <div class="toolbar-spacer"></div>
+            <div class="demo-controls">
+                <span id="saveStatus" class="save-status" role="status"></span>
+                <button id="resetDemo" class="toolbar-btn" title="Bring back the sample roadmap">Reset demo</button>
+            </div>
+            <div class="history-controls">
+                <button id="undoBtn" class="toolbar-btn" disabled>&#8630; Undo</button>
+                <button id="redoBtn" class="toolbar-btn" disabled>Redo &#8631;</button>
+                <button id="historyBtn" class="toolbar-btn" title="See recent changes">History</button>
+            </div>
+            <!-- Main action: same height as the toolbar buttons, set apart by its green fill -->
+            <div class="create-dropdown">
+                <button class="create-btn" aria-haspopup="true">Create &#9662;</button>
+                <div class="dropdown-content">
+                    <a href="#" id="createEpic">Epic</a>
+                    <a href="#" id="createFeature">Feature</a>
+                    <a href="#" id="createMilestone">Milestone</a>
+                    <!-- Workstreams only appear on the Workstream view -->
+                    <a href="#" id="createWorkstream" class="ws-only">Workstream</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="timeline-container" id="timelineContainer">
+            <!-- Everything inside timeline-inner shares one horizontal scale (pixels per day) -->
+            <div class="timeline-inner" id="timelineInner">
+                <div class="current-day-indicator" id="currentDayIndicator">
+                    <div class="indicator-pin"></div>
+                    <div class="indicator-line"></div>
+                </div>
+                <div class="timeline-header" id="timelineHeader">
+                    <!-- Quarters and months will be generated here -->
+                </div>
+                <div class="roadmap-content" id="roadmapContent">
+                    <!-- Epics and features will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dialog for Create/Edit Epic/Feature -->
+    <div id="entityDialog" class="dialog-overlay">
+        <div class="dialog-content">
+            <div class="dialog-header">
+                <h2 id="dialogTitle">Create Epic</h2>
+                <!-- Workstreams only: click the circle to choose a color -->
+                <div class="color-picker" id="colorPicker" style="display: none;">
+                    <span class="color-picker-label">Color:</span>
+                    <button type="button" class="color-current" id="colorCurrent" aria-haspopup="true" aria-expanded="false"></button>
+                    <div class="color-popover" id="colorPopover">
+                        <div class="color-swatches" id="colorSwatches"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="dialog-body">
+                <div class="form-group">
+                    <label for="entityTitle" id="titleLabel">Title</label>
+                    <input type="text" id="entityTitle" placeholder="Enter title">
+                </div>
+                <div class="form-group" id="descriptionGroup">
+                    <label for="entityDescription">Description</label>
+                    <textarea id="entityDescription" rows="4" placeholder="Enter description"></textarea>
+                </div>
+                <div class="form-group" id="epicSelectGroup" style="display: none;">
+                    <label for="entityEpic">Epic <span class="required">*</span></label>
+                    <select id="entityEpic">
+                        <option value="">Select an Epic</option>
+                    </select>
+                    <div class="field-hint" id="epicRangeHint"></div>
+                </div>
+                <!-- Editable on Epics; shown read-only on Features (they follow their Epic) -->
+                <div class="form-group" id="workstreamGroup" style="display: none;">
+                    <label for="entityWorkstream">Workstream</label>
+                    <select id="entityWorkstream"></select>
+                    <div class="field-hint" id="workstreamHint"></div>
+                </div>
+                <div class="form-group" id="startDateGroup">
+                    <label for="entityStartDate" id="startDateLabel">Beginning Date</label>
+                    <input type="date" id="entityStartDate">
+                </div>
+                <div class="form-group" id="endDateGroup">
+                    <label for="entityEndDate">Ending Date</label>
+                    <input type="date" id="entityEndDate">
+                </div>
+                <!-- Epics and Features -->
+                <div class="form-group" id="statusGroup" style="display: none;">
+                    <label for="entityStatus">Status</label>
+                    <select id="entityStatus">
+                        <option value="not_started">Not Started</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="delayed">Delayed</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                    <div class="field-hint" id="statusHint"></div>
+                </div>
+                <div class="form-group" id="percentCompleteGroup" style="display: none;">
+                    <label for="entityPercentComplete">Percent Complete (%)</label>
+                    <input type="number" id="entityPercentComplete" min="0" max="100" value="0">
+                </div>
+            </div>
+            <div class="dialog-footer" id="dialogFooter">
+                <!-- Buttons will be dynamically added here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Dialog -->
+    <div id="confirmDialog" class="dialog-overlay">
+        <div class="dialog-content confirm-dialog">
+            <div class="dialog-header">
+                <h2>Confirm Deletion</h2>
+            </div>
+            <div class="dialog-body">
+                <p id="confirmMessage">Are you sure you want to delete this item?</p>
+            </div>
+            <div class="dialog-footer">
+                <button id="confirmYes" class="btn-delete">Delete</button>
+                <button id="confirmNo" class="btn-cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Questions with a choice of answers, e.g. Reset demo (buttons added by script.js) -->
+    <div id="choiceDialog" class="dialog-overlay">
+        <div class="dialog-content confirm-dialog choice-dialog">
+            <div class="dialog-header">
+                <h2 id="choiceTitle"></h2>
+            </div>
+            <div class="dialog-body">
+                <p id="choiceMessage"></p>
+            </div>
+            <div class="dialog-footer" id="choiceFooter"></div>
+        </div>
+    </div>
+
+    <!-- Change history panel -->
+    <aside id="historyPanel" class="history-panel" aria-label="Change history">
+        <div class="history-header">
+            <h2>Change history</h2>
+            <button id="historyClear" class="history-clear" title="Clear the change history">Clear</button>
+            <button id="historyClose" class="history-close" aria-label="Close history">&times;</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+    </aside>
+
+    <!-- Short "what changed" message with Undo -->
+    <div id="toast" class="toast" role="status" aria-live="polite">
+        <span id="toastMessage"></span>
+        <button id="toastAction" class="toast-action"></button>
+    </div>
+
+    <!-- Workstream lane "+" menu: add existing Epics to that workstream -->
+    <div id="wsPicker" class="ws-picker" role="dialog" aria-labelledby="wsPickerTitle">
+        <div class="ws-picker-title" id="wsPickerTitle"></div>
+        <div class="ws-picker-list" id="wsPickerList"></div>
+        <button type="button" class="ws-picker-new" id="wsPickerNew">+ New Epic in this workstream</button>
+    </div>
+
+    <!-- Live dates shown next to the pointer while dragging -->
+    <div id="dragTooltip" class="drag-tooltip"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>

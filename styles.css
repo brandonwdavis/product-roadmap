@@ -936,6 +936,19 @@ h1 {
     margin: 0 -2px;
 }
 
+/* Feature bars that reach the Epic's first or last day run under its border. This redraws the
+   border in front of them (Milestone diamonds still sit on top). */
+.epic-container::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border: 2px solid;
+    border-color: inherit; /* set in script.js */
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+}
+
 .resize-handle {
     position: absolute;
     top: 0;

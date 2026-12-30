@@ -1197,14 +1197,7 @@ class RoadmapApp {
             });
         });
 
-        $('entityDialog').addEventListener('click', (e) => {
-            if (e.target.id === 'entityDialog') this.closeDialog();
-        });
-
-        $('confirmDialog').addEventListener('click', (e) => {
-            if (e.target.id === 'confirmDialog') this.closeConfirmDialog();
-        });
-
+        // Dialogs close only from their buttons, so a stray click outside can't lose typed changes
         $('confirmNo').addEventListener('click', () => this.closeConfirmDialog());
 
         $('entityEpic').addEventListener('change', () => this.handleEpicSelected());

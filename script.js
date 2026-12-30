@@ -27,20 +27,21 @@ const MILESTONE_LANE_HEIGHT = 22;
 // Gray-looking colors aren't offered either, so nothing is mistaken for Unassigned.
 // Keys are what get saved; a workstream saved with a key that's no longer here
 // (e.g. 'slate') is moved to an unused color on load.
+// `dark` is the strong shade in dark mode: light enough to stand out, dark enough for white text.
 const WORKSTREAM_COLORS = [
-    { key: 'blue', name: 'Blue', hex: '#2196F3' },
-    { key: 'green', name: 'Green', hex: '#4CAF50' },
-    { key: 'orange', name: 'Orange', hex: '#EF6C00' },
-    { key: 'purple', name: 'Purple', hex: '#9C27B0' },
-    { key: 'teal', name: 'Teal', hex: '#208884' },
-    { key: 'indigo', name: 'Indigo', hex: '#3F51B5' },
-    { key: 'pink', name: 'Pink', hex: '#E91E63' },
-    { key: 'brown', name: 'Brown', hex: '#8B5A2B' }
+    { key: 'blue', name: 'Blue', hex: '#2196F3', dark: '#1971B6' },
+    { key: 'green', name: 'Green', hex: '#4CAF50', dark: '#39833C' },
+    { key: 'orange', name: 'Orange', hex: '#EF6C00', dark: '#B35100' },
+    { key: 'purple', name: 'Purple', hex: '#9C27B0', dark: '#9C3FB0' },
+    { key: 'teal', name: 'Teal', hex: '#208884', dark: '#1C7A76' },
+    { key: 'indigo', name: 'Indigo', hex: '#3F51B5', dark: '#5563C4' },
+    { key: 'pink', name: 'Pink', hex: '#E91E63', dark: '#C2255C' },
+    { key: 'brown', name: 'Brown', hex: '#8B5A2B', dark: '#96632F' }
 ];
 const getColor = key => WORKSTREAM_COLORS.find(c => c.key === key) || WORKSTREAM_COLORS[0];
 
-// Status of Epics and Features. Epic title bars are light until Completed (with the darker
-// progress fill over the done part); Delayed items get a red outline and a "Delayed" tag. Only Delayed is purely manual; see applyPercentToStatus
+// Status of Epics and Features. Epic title bars are a softer shade until Completed (with a
+// stronger progress fill over the done part); Delayed items get a red outline and a "Delayed" tag. Only Delayed is purely manual; see applyPercentToStatus
 // and updateEpicStatus for the automatic rules.
 const STATUSES = [
     { key: 'not_started', label: 'Not Started' },
@@ -50,10 +51,10 @@ const STATUSES = [
 ];
 const STATUS_LABEL = Object.fromEntries(STATUSES.map(s => [s.key, s.label]));
 const isStatus = v => Object.prototype.hasOwnProperty.call(STATUS_LABEL, v);
-const DELAY_COLOR = '#D32F2F';
+const DELAY_COLOR = 'var(--delay)'; // styles.css
 const DELAY_TAG_TEXT = 'Delayed';
 const DELAY_TAG_FONT = '700 10px';
-// Epic title bar shades (Not Started uses FEATURE_BAR_LIGHTEN, defined below)
+// Epic title bar shades in light mode
 const EPIC_IN_PROGRESS_LIGHTEN = 0.3; // unfinished part of an In Progress / Delayed title bar
 const EPIC_FILL_DARKEN = 0.25;        // finished part, and the border once work has started
 
@@ -91,6 +92,54 @@ const darkenHex = (hex, amount) => {
     const mix = c => Math.round(c * (1 - amount));
     return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
 };
+
+// Mix of two colors (amount 0-1 is how much of `hex` shows over `base`)
+const blendHex = (base, hex, amount) => {
+    const [a, b] = [base, hex].map(c => parseInt(c.slice(1), 16));
+    const mix = shift => Math.round(((a >> shift) & 255) * (1 - amount) + ((b >> shift) & 255) * amount);
+    return `rgb(${mix(16)}, ${mix(8)}, ${mix(0)})`;
+};
+
+// ---------- Light and dark mode ----------
+const THEME_KEY = 'bd-theme';      // shared with the main website, so both pages match
+const DARK_SURFACE = '#0E1014';    // --surface in styles.css
+const UNASSIGNED_COLOR = '#9E9E9E';
+const UNASSIGNED_DARK = '#757575';
+const isDarkMode = () => document.documentElement.dataset.theme === 'dark';
+
+// Every shade drawn from one workstream color. Light mode softens colors toward white; dark mode
+// softens them toward the dark background. Either way, a stronger color means finished work.
+function getShades(hex) {
+    if (isDarkMode()) {
+        const color = WORKSTREAM_COLORS.find(c => c.hex === hex);
+        const strong = color ? color.dark : UNASSIGNED_DARK;
+        const soft = blendHex(DARK_SURFACE, hex, 0.25);
+        return {
+            name: strong,                 // lane names, "+" buttons and color swatches
+            lane: hexToRgba(hex, 0.08),
+            box: hexToRgba(hex, 0.12),
+            done: strong,                 // finished part of an Epic's title bar
+            rest: soft,                   // unfinished part
+            notStarted: strong,           // outline of a Not Started Epic
+            notStartedText: lightenHex(hex, 0.5),
+            text: lightenHex(hex, 0.5),   // Feature and Milestone labels, diamonds
+            barDone: strong,
+            barRest: soft
+        };
+    }
+    return {
+        name: hex,
+        lane: hexToRgba(hex, 0.07),
+        box: hexToRgba(hex, 0.12),
+        done: darkenHex(hex, EPIC_FILL_DARKEN),
+        rest: lightenHex(hex, EPIC_IN_PROGRESS_LIGHTEN),
+        notStarted: lightenHex(hex, EPIC_IN_PROGRESS_LIGHTEN),
+        notStartedText: darkenHex(hex, EPIC_FILL_DARKEN),
+        text: darkenHex(hex, 0.35),
+        barDone: darkenHex(hex, FEATURE_PROGRESS_DARKEN),
+        barRest: lightenHex(hex, FEATURE_BAR_LIGHTEN)
+    };
+}
 
 // Zoom presets: how many days should fill the visible width (null = the whole date range)
 const ZOOM_PRESETS = { fit: null };
@@ -142,7 +191,6 @@ const WS_GUTTER = 44;            // left column holding each lane's vertical nam
 const WS_LANE_PAD = 12;          // space above/below the Epics in a lane
 const WS_ROW_GAP = 12;           // space between rows of Epics in a lane
 const WS_LANE_MIN_HEIGHT = 120;  // tall enough for most vertical names (longer ones show "…" and a tooltip)
-const UNASSIGNED_COLOR = '#9E9E9E';
 const SAMPLE_WORKSTREAMS = [
     { title: 'Mobile App', color: 'blue' },
     { title: 'Insights & AI', color: 'green' },
@@ -245,6 +293,7 @@ class RoadmapApp {
         this.setupEventListeners();
         this.setupReset();
         this.setupHelp();
+        this.setupTheme();
         this.applyViewChrome();
         this.refresh();
         // Reopen where you left off
@@ -1436,7 +1485,7 @@ class RoadmapApp {
             swatch.dataset.color = color.key;
             swatch.title = color.name;
             swatch.setAttribute('aria-label', color.name);
-            swatch.style.backgroundColor = color.hex;
+            swatch.style.backgroundColor = getShades(color.hex).name;
             if (color.key === this.selectedColor) swatch.classList.add('selected');
 
             swatch.addEventListener('click', (e) => {
@@ -1458,7 +1507,7 @@ class RoadmapApp {
     updateCurrentColor() {
         const current = $('colorCurrent');
         const color = getColor(this.selectedColor);
-        current.style.backgroundColor = color.hex;
+        current.style.backgroundColor = getShades(color.hex).name;
         current.title = `${color.name} (click to change)`;
         current.setAttribute('aria-label', `Color: ${color.name}. Click to change.`);
     }
@@ -1749,12 +1798,6 @@ class RoadmapApp {
 
     // ---------- Help ----------
     setupHelp() {
-        // The sample title bars use the same shades as real Epics (see createEpicElement)
-        const hex = WORKSTREAM_COLORS[0].hex;
-        const dialog = $('helpDialog');
-        dialog.style.setProperty('--sample-medium', lightenHex(hex, EPIC_IN_PROGRESS_LIGHTEN));
-        dialog.style.setProperty('--sample-fill', darkenHex(hex, EPIC_FILL_DARKEN));
-
         $('helpBtn').addEventListener('click', () => this.openHelp());
         $('helpClose').addEventListener('click', () => this.closeHelp());
     }
@@ -1772,6 +1815,43 @@ class RoadmapApp {
         $('helpDialog').classList.remove('active');
         document.querySelector('.container').inert = false;
         $('helpBtn').focus();
+    }
+
+    // ---------- Light and dark mode ----------
+    setupTheme() {
+        this.applyTheme(isDarkMode());
+        $('themeBtn').addEventListener('click', () => {
+            const dark = !isDarkMode();
+            writeStored(THEME_KEY, dark ? 'dark' : 'light');
+            this.applyTheme(dark);
+            this.render();
+        });
+
+        // Follow a change made on the main website: in another tab, or before coming Back to this page
+        const sync = () => {
+            const dark = readStored(THEME_KEY) === 'dark';
+            if (dark === isDarkMode()) return;
+            this.applyTheme(dark);
+            this.render();
+        };
+        window.addEventListener('storage', (e) => { if (e.key === THEME_KEY) sync(); });
+        window.addEventListener('pageshow', (e) => { if (e.persisted) sync(); });
+    }
+
+    // Everything outside the roadmap's colors changes through styles.css
+    applyTheme(dark) {
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        const button = $('themeBtn');
+        button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        button.setAttribute('aria-label', button.title);
+
+        // The sample title bars in the help window use the same shades as real Epics
+        const shades = getShades(WORKSTREAM_COLORS[0].hex);
+        const help = $('helpDialog').style;
+        help.setProperty('--sample-done', shades.done);
+        help.setProperty('--sample-rest', shades.rest);
+        help.setProperty('--sample-outline', shades.notStarted);
+        help.setProperty('--sample-text', shades.notStartedText);
     }
 
     // ---------- Reset demo ----------
@@ -2346,15 +2426,16 @@ class RoadmapApp {
         const laneEl = document.createElement('div');
         laneEl.className = 'ws-lane' + (lane.ws ? '' : ' ws-unassigned');
         laneEl.dataset.workstreamId = lane.id;
-        laneEl.style.backgroundColor = hexToRgba(lane.colorHex, 0.07);
-        laneEl.style.setProperty('--lane-tint', hexToRgba(lane.colorHex, 0.07)); // .ws-lane-label::after
-        laneEl.style.setProperty('--lane-color', lane.colorHex);
+        const shades = getShades(lane.colorHex);
+        laneEl.style.backgroundColor = shades.lane;
+        laneEl.style.setProperty('--lane-tint', shades.lane); // .ws-lane-label::after
+        laneEl.style.setProperty('--lane-color', shades.name);
         if (lane.ws && this.isBeingDragged(lane.id)) laneEl.classList.add('reordering');
 
         // Vertical name on the left; stays in view when scrolled sideways
         const label = document.createElement('div');
         label.className = 'ws-lane-label';
-        label.style.backgroundColor = lane.colorHex;
+        label.style.backgroundColor = shades.name;
         const text = document.createElement('span');
         text.textContent = lane.title;
         label.appendChild(text);
@@ -2381,7 +2462,7 @@ class RoadmapApp {
             add.textContent = '+';
             add.title = `Add Epics to ${lane.title}`;
             add.setAttribute('aria-label', `Add Epics to ${lane.title}`);
-            add.style.backgroundColor = lane.colorHex;
+            add.style.backgroundColor = shades.name;
             add.addEventListener('mousedown', (e) => e.stopPropagation());
             add.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -2545,12 +2626,11 @@ class RoadmapApp {
         //   medium - Not Started border, and the unfinished part of In Progress / Delayed title bars
         //   fill   - the finished part of the progress bar; the border of In Progress, Delayed and
         //            Completed Epics; a Completed Epic's whole title bar; Not Started title text
-        const mediumHex = lightenHex(colorHex, EPIC_IN_PROGRESS_LIGHTEN);
-        const fillHex = darkenHex(colorHex, EPIC_FILL_DARKEN);
+        const shades = getShades(colorHex);
         // Delayed: the red replaces the border itself
         container.style.borderColor = status === 'delayed' ? DELAY_COLOR
-            : status === 'not_started' ? mediumHex : fillHex;
-        container.style.backgroundColor = hexToRgba(colorHex, 0.12);
+            : status === 'not_started' ? shades.notStarted : shades.done;
+        container.style.backgroundColor = shades.box;
         container.style.marginLeft = this.dateToX(epic.startDate) + 'px';
         container.style.width = this.spanWidth(epic.startDate, epic.endDate) + 'px';
 
@@ -2562,17 +2642,17 @@ class RoadmapApp {
         // Header (drag handle for the whole epic)
         const header = document.createElement('div');
         header.className = 'epic-header';
-        // Not Started = white title bar with colored text (an "outlined", empty look).
-        // In Progress / Delayed = medium shade with the progress fill over the part that's done.
+        // Not Started = background-colored title bar with colored text (an "outlined", empty look).
+        // In Progress / Delayed = softer shade with the progress fill over the part that's done.
         // Completed = the fill color all the way across (matching its border).
         if (status === 'completed') {
-            header.style.backgroundColor = fillHex;
+            header.style.backgroundColor = shades.done;
         } else if (status === 'not_started') {
-            header.style.backgroundColor = 'white';
-            header.style.color = fillHex;
+            header.style.backgroundColor = 'var(--surface)';
+            header.style.color = shades.notStartedText;
             header.classList.add('outlined');
         } else {
-            header.style.backgroundColor = mediumHex;
+            header.style.backgroundColor = shades.rest;
             header.classList.add('light');
         }
         // Tooltip: title/dates/status, then anything hidden from the bar (added below), then drag tips
@@ -2584,11 +2664,11 @@ class RoadmapApp {
         const collapsed = this.isCollapsed(epic.id);
         if (collapsed) container.classList.add('collapsed');
 
-        // The title bar shows overall progress as a darker fill (collapsed or expanded)
+        // The title bar shows overall progress as a stronger fill (collapsed or expanded)
         const fill = document.createElement('div');
         fill.className = 'epic-header-progress';
         fill.style.width = epicProgress + '%';
-        fill.style.backgroundColor = fillHex;
+        fill.style.backgroundColor = shades.done;
         header.appendChild(fill);
 
         // ▾ / ▸ button to show or hide the Features
@@ -2704,7 +2784,7 @@ class RoadmapApp {
             .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
         if (!milestones.length) return;
 
-        const darkColor = darkenHex(colorHex, 0.35);
+        const labelColor = getShades(colorHex).text;
         const epicX = this.dateToX(epic.startDate);
         const epicWidth = this.spanWidth(epic.startDate, epic.endDate);
         const edgePadding = 8;
@@ -2744,7 +2824,7 @@ class RoadmapApp {
 
             const diamond = document.createElement('div');
             diamond.className = 'milestone-diamond';
-            diamond.style.backgroundColor = darkColor;
+            diamond.style.backgroundColor = labelColor;
             diamond.title = tooltip;
             marker.appendChild(diamond);
 
@@ -2752,7 +2832,7 @@ class RoadmapApp {
             label.className = 'milestone-label';
             label.textContent = m.title;
             label.title = tooltip;
-            label.style.color = darkColor;
+            label.style.color = labelColor;
             label.style.maxWidth = labelWidth + 'px';
             if (labelOnLeft) {
                 label.style.right = labelGap + 'px';
@@ -2819,13 +2899,14 @@ class RoadmapApp {
         // Title: starts at the bar's left edge and may run past the bar's end.
         // If there's little room before the Epic's right edge, it ends at the
         // bar's right edge instead and extends to the left.
+        const shades = getShades(colorHex);
         const label = document.createElement('div');
         label.className = 'feature-label';
         if (dragging) label.classList.add('dragging');
         label.appendChild(document.createTextNode(feature.title));
         if (delayed) label.appendChild(this.createDelayTag()); // tag sits just after the title
         label.title = tooltip;
-        label.style.color = darkenHex(colorHex, 0.35);
+        label.style.color = shades.text;
 
         const edgePadding = 8;
         const labelLeft = Math.max(offset, edgePadding);
@@ -2850,18 +2931,17 @@ class RoadmapApp {
         if (delayed) bar.classList.add('delayed');
         bar.dataset.featureId = feature.id;
         bar.title = tooltip;
-        // Features always take their Epic's (workstream's) color: a light tint for the work remaining,
-        // a slightly darker shade for the completed part, and a thin outline in that shade
-        const doneColor = darkenHex(colorHex, FEATURE_PROGRESS_DARKEN);
-        bar.style.setProperty('--bar-color', doneColor);
-        bar.style.backgroundColor = lightenHex(colorHex, FEATURE_BAR_LIGHTEN);
+        // Features always take their Epic's (workstream's) color: a soft shade for the work remaining,
+        // a stronger one for the completed part, and a thin outline in that shade
+        bar.style.setProperty('--bar-color', shades.barDone);
+        bar.style.backgroundColor = shades.barRest;
         bar.style.left = offset + 'px';
         bar.style.width = width + 'px';
 
         const progress = document.createElement('div');
         progress.className = 'feature-progress';
         progress.style.width = feature.percentComplete + '%';
-        progress.style.backgroundColor = doneColor;
+        progress.style.backgroundColor = shades.barDone;
         bar.appendChild(progress);
 
         // Edge handles to change start/end. Very short bars only get the end handle.

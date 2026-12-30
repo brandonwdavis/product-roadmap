@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Product Roadmap</title>
     <meta name="description" content="An interactive product roadmap: drag, resize and track epics, features and milestones.">
+    <script>
+        // Set before the page draws, so dark mode doesn't flash white. The main website uses the same setting.
+        try {
+            if (localStorage.getItem('bd-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+        } catch (e) { /* storage is blocked: stay in light mode */ }
+    </script>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -25,6 +31,10 @@
             <div class="header-controls">
                 <div class="page-buttons">
                     <button type="button" id="helpBtn" class="icon-btn" title="How this roadmap works" aria-label="Help" aria-haspopup="dialog">?</button>
+                    <button type="button" id="themeBtn" class="icon-btn">
+                        <svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                        <svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </button>
                 </div>
                 <div class="date-range-selector">
                     <label for="rangeSelect">Show:</label>
@@ -225,11 +235,11 @@
                 <h3>What the title bars mean</h3>
                 <dl class="help-list help-statuses">
                     <dt><span class="help-bar not-started">Not started</span></dt>
-                    <dd>White title bar. No work has started.</dd>
+                    <dd>Empty title bar with an outline. No work has started.</dd>
                     <dt><span class="help-bar in-progress">In progress</span></dt>
-                    <dd>Shaded title bar. The darker part shows how much is done.</dd>
+                    <dd>Filled title bar. The stronger color shows how much is done.</dd>
                     <dt><span class="help-bar completed">Completed</span></dt>
-                    <dd>Dark all the way across. Every feature is done.</dd>
+                    <dd>Strong color all the way across. Every feature is done.</dd>
                     <dt><span class="help-bar in-progress delayed">Late <span class="delay-tag">Delayed</span></span></dt>
                     <dd>Red outline and a tag. You choose this status yourself when something is running late.</dd>
                 </dl>
@@ -264,6 +274,8 @@
                     <dd>Choose the period you see. Epics outside it are hidden, not deleted.</dd>
                     <dt>Zoom</dt>
                     <dd>Use <strong>&minus;</strong> and <strong>+</strong>, or hold Ctrl and turn the mouse wheel. <strong>Fit</strong> shows the whole period.</dd>
+                    <dt>Light or dark</dt>
+                    <dd>Use the moon or sun button at the top right. Your choice also applies to the main website.</dd>
                     <dt>Collapse</dt>
                     <dd>Click the arrow on an epic to hide its features and milestones, or use <strong>Collapse all</strong>.</dd>
                 </dl>

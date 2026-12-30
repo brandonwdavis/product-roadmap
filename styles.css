@@ -1,3 +1,119 @@
+/* ---------- Colors ---------- */
+/* Workstream colors are set in script.js (WORKSTREAM_COLORS and getShades) */
+
+:root {
+    color-scheme: light;
+    --page: #f5f5f5;
+    --surface: white;
+    --raised: white;
+    --control: white;
+    --field-text: fieldtext;
+    --field-disabled: #f3f3f3;
+    --text: #333;
+    --text-soft: #555;
+    --text-muted: #666;
+    --text-hint: #777;
+    --text-faint: #888;
+    --text-faintest: #999;
+    --text-disabled: #bbb;
+    --link: #1976D2;
+    --required: #f44336;
+    --hover: #f0f0f0;
+    --hover-soft: #f7f7f7;
+    --hover-item: #f1f1f1;
+    --hover-link: #f5f9ff;
+    --line: #e0e0e0;
+    --line-soft: #f0f0f0;
+    --line-dashed: #bbb;
+    --popup-line: #ddd;
+    --control-line: #ccc;
+    --focus-line: #2196F3;
+    --cal-bg: #f0f0f0;
+    --cal-weeks: #f7f7f7;
+    --cal-quarter: #e6e6e6;
+    --cal-line-strong: #d6d6d6;
+    --cal-line: #e2e2e2;
+    --cal-line-soft: #e6e6e6;
+    --primary: #2196F3;
+    --primary-hover: #1976D2;
+    --create: #4CAF50;
+    --create-line: #43A047;
+    --create-hover: #45a049;
+    --danger: #f44336;
+    --danger-hover: #d32f2f;
+    --cancel: #e0e0e0;
+    --cancel-hover: #d0d0d0;
+    --delay: #D32F2F;
+    --delay-text: #C62828;
+    --toast: #323232;
+    --tooltip: rgba(33, 33, 33, 0.92);
+    --drag-outline: rgba(0,0,0,0.35);
+    --row-lifted: rgba(255,255,255,0.5);
+    --handle-hover: rgba(0,0,0,0.15);
+    --toggle-hover: rgba(0,0,0,0.08);
+    --swatch-ring: rgba(0,0,0,0.25);
+    --diamond-ring: rgba(0,0,0,0.2);
+    --note: #FFF3E0;
+    --note-text: #7A3E00;
+}
+
+/* Dark mode uses the same background as the main website */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0e1014;
+    --surface: #0e1014;
+    --raised: #1b2027;
+    --control: #1c2129;
+    --field-text: #ecedef;
+    --field-disabled: #171b21;
+    --text: #ecedef;
+    --text-soft: #c2c6cd;
+    --text-muted: #b4b9c2;
+    --text-hint: #a3a9b3;
+    --text-faint: #a3a9b3;
+    --text-faintest: #969ca7;
+    --text-disabled: #5d6470;
+    --link: #64B5F6;
+    --required: #FF6B66;
+    --hover: #272d37;
+    --hover-soft: #1c2129;
+    --hover-item: #272d37;
+    --hover-link: #1d2a3a;
+    --line: #2a303a;
+    --line-soft: #262c35;
+    --line-dashed: #4a5260;
+    --popup-line: #343b46;
+    --control-line: #3a424e;
+    --focus-line: #42A5F5;
+    --cal-bg: #1c2129;
+    --cal-weeks: #181c23;
+    --cal-quarter: #232831;
+    --cal-line-strong: #363d48;
+    --cal-line: #2a303a;
+    --cal-line-soft: #262c35;
+    --primary: #1976D2;
+    --primary-hover: #1E88E5;
+    --create: #388E3C;
+    --create-line: #43A047;
+    --create-hover: #43A047;
+    --danger: #D32F2F;
+    --danger-hover: #E53935;
+    --cancel: #2f3641;
+    --cancel-hover: #3a424e;
+    --delay: #FF6B66;
+    --delay-text: #FF9C98;
+    --toast: #3a424e;
+    --tooltip: #3a424e;
+    --drag-outline: rgba(255,255,255,0.45);
+    --row-lifted: rgba(255,255,255,0.08);
+    --handle-hover: rgba(255,255,255,0.2);
+    --toggle-hover: rgba(255,255,255,0.15);
+    --swatch-ring: rgba(255,255,255,0.4);
+    --diamond-ring: rgba(255,255,255,0.25);
+    --note: #3a2a12;
+    --note-text: #FFD9A8;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -6,8 +122,8 @@
 
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    background-color: #f5f5f5;
-    color: #333;
+    background-color: var(--page);
+    color: var(--text);
 }
 
 body.is-dragging {
@@ -23,7 +139,7 @@ body.is-reordering * {
 .epic-container.dragging.reordering {
     z-index: 5;
     opacity: 1;
-    outline: 2px dashed rgba(0,0,0,0.35);
+    outline: 2px dashed var(--drag-outline);
     outline-offset: 3px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.3);
 }
@@ -45,9 +161,9 @@ body.is-reordering * {
     right: 4px;
     top: -3px;
     bottom: -3px;
-    border: 1px dashed rgba(0,0,0,0.35);
+    border: 1px dashed var(--drag-outline);
     border-radius: 4px;
-    background: rgba(255,255,255,0.5);
+    background: var(--row-lifted);
 }
 
 /* Full-height layout: the timeline scrolls inside the window, so the
@@ -55,7 +171,7 @@ body.is-reordering * {
 .container {
     max-width: 100%;
     margin: 0 auto;
-    background: white;
+    background: var(--surface);
     height: 100vh;
     display: flex;
     flex-direction: column;
@@ -73,7 +189,7 @@ header,
     align-items: center;
     gap: 16px;
     padding: 10px 30px;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--line);
     font-size: 13px;
 }
 
@@ -93,10 +209,10 @@ header,
 .today-btn {
     height: 28px;
     padding: 0 12px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--control-line);
     border-radius: 4px;
-    background: white;
-    color: #333;
+    background: var(--control);
+    color: var(--text);
     font-size: 13px;
     cursor: pointer;
 }
@@ -111,22 +227,22 @@ header,
 .zoom-btn:hover:not(:disabled),
 .zoom-preset:hover,
 .today-btn:hover {
-    background: #f0f0f0;
+    background: var(--hover);
 }
 
 .zoom-btn:disabled {
-    color: #bbb;
+    color: var(--text-disabled);
     cursor: default;
 }
 
 .zoom-preset.active {
-    background: #2196F3;
-    border-color: #2196F3;
+    background: var(--primary);
+    border-color: var(--primary);
     color: white;
 }
 
 .toolbar-hint {
-    color: #999;
+    color: var(--text-faintest);
     font-size: 12px;
 }
 
@@ -222,26 +338,26 @@ header,
 .toolbar-btn {
     height: 28px;
     padding: 0 12px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--control-line);
     border-radius: 4px;
-    background: white;
-    color: #333;
+    background: var(--control);
+    color: var(--text);
     font-size: 13px;
     cursor: pointer;
 }
 
 .toolbar-btn:hover:not(:disabled) {
-    background: #f0f0f0;
+    background: var(--hover);
 }
 
 .toolbar-btn:disabled {
-    color: #bbb;
+    color: var(--text-disabled);
     cursor: default;
 }
 
 .toolbar-btn.active {
-    background: #2196F3;
-    border-color: #2196F3;
+    background: var(--primary);
+    border-color: var(--primary);
     color: white;
 }
 
@@ -252,7 +368,7 @@ header,
     position: fixed;
     z-index: 3000;
     padding: 6px 10px;
-    background: rgba(33, 33, 33, 0.92);
+    background: var(--tooltip);
     color: white;
     font-size: 12px;
     border-radius: 4px;
@@ -273,7 +389,7 @@ header,
     gap: 16px;
     max-width: min(720px, 90vw);
     padding: 10px 12px 10px 16px;
-    background: #323232;
+    background: var(--toast);
     color: white;
     font-size: 13px;
     border-radius: 6px;
@@ -318,7 +434,7 @@ header,
     height: 100vh;
     display: flex;
     flex-direction: column;
-    background: white;
+    background: var(--raised);
     box-shadow: -4px 0 16px rgba(0,0,0,0.15);
     transform: translateX(105%);
     transition: transform 0.2s;
@@ -333,7 +449,7 @@ header,
     align-items: center;
     gap: 8px;
     padding: 16px 20px;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--line);
 }
 
 .history-header h2 {
@@ -347,7 +463,7 @@ header,
     border: none;
     background: none;
     cursor: pointer;
-    color: #666;
+    color: var(--text-muted);
 }
 
 .history-clear {
@@ -364,8 +480,8 @@ header,
 
 .history-clear:hover,
 .history-close:hover {
-    color: #333;
-    background: #f0f0f0;
+    color: var(--text);
+    background: var(--hover);
 }
 
 .history-list {
@@ -376,13 +492,13 @@ header,
 
 .history-empty {
     padding: 24px 20px;
-    color: #999;
+    color: var(--text-faintest);
     font-size: 13px;
 }
 
 .history-entry {
     padding: 12px 20px;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--line-soft);
 }
 
 .history-entry.undone {
@@ -391,7 +507,7 @@ header,
 
 .history-meta {
     font-size: 11px;
-    color: #999;
+    color: var(--text-faintest);
     margin-bottom: 2px;
 }
 
@@ -404,7 +520,7 @@ header,
 .history-details {
     list-style: none;
     font-size: 12px;
-    color: #555;
+    color: var(--text-soft);
     line-height: 1.5;
 }
 
@@ -416,21 +532,21 @@ header,
 
 .history-actions button {
     padding: 3px 10px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--control-line);
     border-radius: 4px;
-    background: white;
+    background: var(--control);
     font-size: 12px;
     cursor: pointer;
 }
 
 .history-actions button:hover {
-    background: #f0f0f0;
+    background: var(--hover);
 }
 
 header {
     padding: 14px 30px;
-    background: white;
-    border-bottom: 1px solid #e0e0e0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
@@ -477,12 +593,13 @@ h1 {
 
 /* Header controls share the toolbar's 28px height so every button on the page lines up */
 .date-range-selector select {
+    color: var(--field-text);
     height: 28px;
     padding: 0 8px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--control-line);
     border-radius: 4px;
     font-size: 13px;
-    background: white;
+    background: var(--control);
 }
 
 .date-range-selector .range-dates-label {
@@ -490,9 +607,11 @@ h1 {
 }
 
 .date-range-selector input {
+    background: var(--control);
+    color: var(--field-text);
     height: 28px;
     padding: 0 8px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--control-line);
     border-radius: 4px;
     font-size: 13px;
 }
@@ -500,7 +619,7 @@ h1 {
 .date-range-selector button {
     height: 28px;
     padding: 0 14px;
-    background: #2196F3;
+    background: var(--primary);
     color: white;
     border: none;
     border-radius: 4px;
@@ -510,7 +629,7 @@ h1 {
 }
 
 .date-range-selector button:hover {
-    background: #1976D2;
+    background: var(--primary-hover);
 }
 
 .create-dropdown {
@@ -523,9 +642,9 @@ h1 {
 .create-btn {
     height: 28px;
     padding: 0 14px;
-    background: #4CAF50;
+    background: var(--create);
     color: white;
-    border: 1px solid #43A047;
+    border: 1px solid var(--create-line);
     border-radius: 4px;
     cursor: pointer;
     font-size: 13px;
@@ -533,14 +652,14 @@ h1 {
 }
 
 .create-btn:hover {
-    background: #45a049;
+    background: var(--create-hover);
 }
 
 .dropdown-content {
     display: none;
     position: absolute;
     right: 0;
-    background-color: white;
+    background-color: var(--raised);
     min-width: 120px;
     box-shadow: 0px 8px 16px rgba(0,0,0,0.2);
     z-index: 1000;
@@ -549,14 +668,14 @@ h1 {
 }
 
 .dropdown-content a {
-    color: #333;
+    color: var(--text);
     padding: 12px 16px;
     text-decoration: none;
     display: block;
 }
 
 .dropdown-content a:hover {
-    background-color: #f1f1f1;
+    background-color: var(--hover-item);
 }
 
 .create-dropdown:hover .dropdown-content,
@@ -573,13 +692,13 @@ h1 {
 }
 
 .save-status {
-    color: #777;
+    color: var(--text-hint);
     font-size: 12px;
     white-space: nowrap;
 }
 
 .save-status.error {
-    color: #C62828;
+    color: var(--delay-text);
     font-weight: 600;
 }
 
@@ -630,10 +749,10 @@ h1 {
     position: sticky;
     top: 0;
     z-index: 100;
-    background: #f0f0f0;
+    background: var(--cal-bg);
     /* Top/bottom borders only, so the header lines up exactly with the day scale */
-    border-top: 1px solid #d6d6d6;
-    border-bottom: 1px solid #d6d6d6;
+    border-top: 1px solid var(--cal-line-strong);
+    border-bottom: 1px solid var(--cal-line-strong);
     overflow: hidden;
 }
 
@@ -643,16 +762,16 @@ h1 {
 }
 
 .header-weeks {
-    border-top: 1px solid #e2e2e2;
-    background: #f7f7f7;
+    border-top: 1px solid var(--cal-line);
+    background: var(--cal-weeks);
 }
 
 .week {
     flex: none;
     padding: 3px 0 3px 4px;
     font-size: 10px;
-    color: #999;
-    border-left: 1px solid #e6e6e6;
+    color: var(--text-faintest);
+    border-left: 1px solid var(--cal-line-soft);
     white-space: nowrap;
     overflow: hidden;
 }
@@ -663,7 +782,7 @@ h1 {
 
 .quarter {
     flex: none;
-    border-right: 1px solid #d6d6d6;
+    border-right: 1px solid var(--cal-line-strong);
     overflow: hidden;
 }
 
@@ -675,9 +794,9 @@ h1 {
     padding: 8px;
     font-weight: 600;
     font-size: 14px;
-    color: #666;
-    background: #e6e6e6;
-    border-bottom: 1px solid #d6d6d6;
+    color: var(--text-muted);
+    background: var(--cal-quarter);
+    border-bottom: 1px solid var(--cal-line-strong);
     white-space: nowrap;
     overflow: hidden;
 }
@@ -691,8 +810,8 @@ h1 {
     padding: 6px 0;
     text-align: center;
     font-size: 11px;
-    color: #888;
-    border-right: 1px solid #e2e2e2;
+    color: var(--text-faint);
+    border-right: 1px solid var(--cal-line);
     white-space: nowrap;
     overflow: hidden;
 }
@@ -761,7 +880,7 @@ h1 {
 .empty-state {
     padding: 40px 0;
     text-align: center;
-    color: #999;
+    color: var(--text-faintest);
     font-size: 14px;
 }
 
@@ -827,7 +946,7 @@ h1 {
 }
 
 .resize-handle:hover {
-    background: rgba(0,0,0,0.15);
+    background: var(--handle-hover);
 }
 
 .resize-handle-left {
@@ -942,8 +1061,8 @@ h1 {
     width: 12px;
     height: 12px;
     transform: rotate(45deg);
-    border: 2px solid white;
-    box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
+    border: 2px solid var(--surface);
+    box-shadow: 0 0 0 1px var(--diamond-ring);
     cursor: grab;
 }
 
@@ -1020,7 +1139,7 @@ h1 {
 }
 
 .dialog-content {
-    background: white;
+    background: var(--raised);
     border-radius: 8px;
     width: 90%;
     max-width: 500px;
@@ -1035,7 +1154,7 @@ h1 {
 
 .dialog-header {
     padding: 20px;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--line);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -1066,15 +1185,17 @@ h1 {
 }
 
 .required {
-    color: #f44336;
+    color: var(--required);
 }
 
 .form-group input,
 .form-group select,
 .form-group textarea {
+    background: var(--control);
+    color: var(--field-text);
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--control-line);
     border-radius: 4px;
     font-size: 14px;
     font-family: inherit;
@@ -1084,12 +1205,12 @@ h1 {
 .form-group select:focus,
 .form-group textarea:focus {
     outline: none;
-    border-color: #2196F3;
+    border-color: var(--focus-line);
 }
 
 .dialog-footer {
     padding: 20px;
-    border-top: 1px solid #e0e0e0;
+    border-top: 1px solid var(--line);
     display: flex;
     justify-content: flex-end;
     gap: 10px;
@@ -1105,21 +1226,21 @@ h1 {
 }
 
 .btn-primary {
-    background: #2196F3;
+    background: var(--primary);
     color: white;
 }
 
 .btn-primary:hover {
-    background: #1976D2;
+    background: var(--primary-hover);
 }
 
 .btn-success {
-    background: #4CAF50;
+    background: var(--create);
     color: white;
 }
 
 .btn-success:hover {
-    background: #45a049;
+    background: var(--create-hover);
 }
 
 /* Pushes Delete to the left edge of the dialog footer, apart from Cancel/Save */
@@ -1128,27 +1249,27 @@ h1 {
 }
 
 .btn-delete {
-    background: #f44336;
+    background: var(--danger);
     color: white;
 }
 
 .btn-delete:hover {
-    background: #d32f2f;
+    background: var(--danger-hover);
 }
 
 .btn-cancel {
-    background: #e0e0e0;
-    color: #333;
+    background: var(--cancel);
+    color: var(--text);
 }
 
 .btn-cancel:hover {
-    background: #d0d0d0;
+    background: var(--cancel-hover);
 }
 
 .field-hint {
     margin-top: 6px;
     font-size: 12px;
-    color: #777;
+    color: var(--text-hint);
 }
 
 /* ---------- Workstream color picker ---------- */
@@ -1174,14 +1295,14 @@ h1 {
     width: 26px;
     height: 26px;
     padding: 0;
-    border: 2px solid white;
+    border: 2px solid var(--raised);
     border-radius: 50%;
-    box-shadow: 0 0 0 1px rgba(0,0,0,0.25);
+    box-shadow: 0 0 0 1px var(--swatch-ring);
     cursor: pointer;
 }
 
 .color-current:hover {
-    box-shadow: 0 0 0 2px rgba(0,0,0,0.4);
+    box-shadow: 0 0 0 2px var(--swatch-ring);
 }
 
 /* Square box of choices that opens below the circle */
@@ -1192,8 +1313,8 @@ h1 {
     right: 0;
     z-index: 10;
     padding: 12px;
-    background: white;
-    border: 1px solid #ddd;
+    background: var(--raised);
+    border: 1px solid var(--popup-line);
     border-radius: 6px;
     box-shadow: 0 6px 18px rgba(0,0,0,0.2);
 }
@@ -1215,7 +1336,7 @@ h1 {
     border: none;
     border-radius: 50%;
     cursor: pointer;
-    box-shadow: 0 0 0 1px rgba(0,0,0,0.15);
+    box-shadow: 0 0 0 1px var(--swatch-ring);
     transition: transform 0.1s;
 }
 
@@ -1224,7 +1345,7 @@ h1 {
 }
 
 .color-swatch.selected {
-    box-shadow: 0 0 0 2px white, 0 0 0 4px #333;
+    box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--text);
 }
 
 /* ---------- View tabs (Timeline Roadmap | Workstream Roadmap) ---------- */
@@ -1233,14 +1354,14 @@ h1 {
 .back-link {
     display: inline-block;
     padding: 2px 0;
-    color: #555;
+    color: var(--text-soft);
     font-size: 13px;
     text-decoration: none;
 }
 
 .back-link:hover,
 .back-link:focus-visible {
-    color: #333;
+    color: var(--text);
     text-decoration: underline;
 }
 
@@ -1266,20 +1387,20 @@ h1 {
     border: none;
     border-bottom: 3px solid transparent;
     background: none;
-    color: #666;
+    color: var(--text-muted);
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
 }
 
 .view-tab:hover {
-    color: #333;
-    background: #f7f7f7;
+    color: var(--text);
+    background: var(--hover-soft);
 }
 
 .view-tab.active {
-    color: #1976D2;
-    border-bottom-color: #2196F3;
+    color: var(--link);
+    border-bottom-color: var(--focus-line);
 }
 
 /* Create > Workstream only on the Workstream view */
@@ -1313,7 +1434,7 @@ body.view-workstream .timeline-inner {
 
 .ws-lane.reordering {
     z-index: 5;
-    outline: 2px dashed rgba(0,0,0,0.35);
+    outline: 2px dashed var(--drag-outline);
     outline-offset: 2px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.25);
 }
@@ -1360,13 +1481,13 @@ body.view-workstream .timeline-inner {
 .ws-lane-label::before {
     left: -30px;
     width: 30px;
-    background: white; /* .container background */
+    background: var(--surface); /* .container background */
 }
 
 .ws-lane-label::after {
     right: -4px;
     width: 4px;
-    background: linear-gradient(var(--lane-tint), var(--lane-tint)) white; /* same tint as the lane */
+    background: linear-gradient(var(--lane-tint), var(--lane-tint)) var(--surface); /* same tint as the lane */
 }
 
 /* A lane being dragged keeps its full outline and shadow */
@@ -1415,7 +1536,7 @@ body.is-reordering .ws-lane-body {
     top: 50%;
     left: 16px;
     transform: translateY(-50%);
-    color: #999;
+    color: var(--text-faintest);
     font-size: 13px;
     white-space: nowrap;
 }
@@ -1437,7 +1558,7 @@ body.is-reordering .ws-lane-body {
     height: 28px;
     margin-top: -14px;
     padding: 0;
-    border: 2px solid white;
+    border: 2px solid var(--surface);
     border-radius: 50%;
     color: white;
     font-size: 18px;
@@ -1458,8 +1579,8 @@ body.is-reordering .ws-lane-body {
     z-index: 1200;
     width: 320px;
     padding: 8px 0;
-    background: white;
-    border: 1px solid #ddd;
+    background: var(--raised);
+    border: 1px solid var(--popup-line);
     border-radius: 6px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.2);
 }
@@ -1472,7 +1593,7 @@ body.is-reordering .ws-lane-body {
     padding: 6px 14px 8px;
     font-size: 13px;
     font-weight: 600;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--line-soft);
 }
 
 .ws-picker-list {
@@ -1492,25 +1613,25 @@ body.is-reordering .ws-lane-body {
 }
 
 .ws-picker-item:hover {
-    background: #f1f1f1;
+    background: var(--hover-item);
 }
 
 .ws-picker-name {
     display: block;
     font-size: 13px;
-    color: #333;
+    color: var(--text);
 }
 
 .ws-picker-where {
     display: block;
     font-size: 11px;
-    color: #888;
+    color: var(--text-faint);
 }
 
 .ws-picker-empty {
     padding: 8px 14px;
     font-size: 12px;
-    color: #999;
+    color: var(--text-faintest);
 }
 
 .ws-picker-new {
@@ -1518,35 +1639,35 @@ body.is-reordering .ws-lane-body {
     width: calc(100% - 16px);
     margin: 6px 8px 0;
     padding: 6px 10px;
-    border: 1px dashed #bbb;
+    border: 1px dashed var(--line-dashed);
     border-radius: 4px;
-    background: white;
-    color: #1976D2;
+    background: var(--control);
+    color: var(--link);
     font-size: 13px;
     text-align: left;
     cursor: pointer;
 }
 
 .ws-picker-new:hover {
-    background: #f5f9ff;
+    background: var(--hover-link);
 }
 
 /* Editable dropdowns are white like the other fields (some browsers default them to gray) */
 .form-group select {
-    background-color: white;
+    background-color: var(--control);
 }
 
 /* Read-only Workstream field on Features */
 .form-group select:disabled {
-    background: #f3f3f3;
-    color: #777;
+    background: var(--field-disabled);
+    color: var(--text-hint);
     cursor: not-allowed;
 }
 
 /* Cover the lane-name column next to the pinned date bar, so lane names
    scroll underneath it like everything else */
 body.view-workstream .timeline-header {
-    box-shadow: -44px 0 0 white;
+    box-shadow: -44px 0 0 var(--surface);
 }
 
 /* Tall windows: the title and buttons stay put and only the fields scroll */
@@ -1577,10 +1698,10 @@ body.view-workstream .timeline-header {
 
 .epic-header.light .epic-toggle:hover,
 .epic-header.outlined .epic-toggle:hover {
-    background: rgba(0,0,0,0.08);
+    background: var(--toggle-hover);
 }
 
-/* Not Started: white title bar with text in the workstream's dark shade (set in script.js) */
+/* Not Started: background-colored title bar with text in the workstream's color (set in script.js) */
 .epic-header.outlined {
     text-shadow: none;
 }
@@ -1588,7 +1709,7 @@ body.view-workstream .timeline-header {
 /* Delayed: the red replaces the item's own outline. Epics set their red border in
    script.js; Feature bars swap their thin outline for a 2px red one. */
 .feature-bar.delayed::after {
-    border: 2px solid #D32F2F; /* DELAY_COLOR in script.js */
+    border: 2px solid var(--delay);
 }
 
 /* "Delayed" badge: white with red text, after Epic and Feature titles */
@@ -1598,10 +1719,10 @@ body.view-workstream .timeline-header {
     height: 16px;
     margin-left: 4px;
     padding: 0 6px;
-    border: 1px solid #D32F2F;
+    border: 1px solid var(--delay);
     border-radius: 8px;
-    background: white;
-    color: #C62828;
+    background: var(--surface);
+    color: var(--delay-text);
     font-size: 10px; /* DELAY_TAG_FONT in script.js */
     font-weight: 700;
     line-height: 14px;
@@ -1624,17 +1745,17 @@ body.view-workstream .timeline-header {
     width: 32px;
     height: 32px;
     padding: 0;
-    border: 1px solid #ccc;
+    border: 1px solid var(--control-line);
     border-radius: 8px;
-    background: white;
-    color: #333;
+    background: var(--control);
+    color: var(--text);
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
 }
 
 .icon-btn:hover {
-    background: #f0f0f0;
+    background: var(--hover);
 }
 
 .help-dialog {
@@ -1671,6 +1792,21 @@ body.view-workstream .timeline-header {
     align-items: center;
 }
 
+/* Moon in light mode, sun in dark mode: the button shows what you'd switch to */
+.icon-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.icon-sun,
+:root[data-theme="dark"] .icon-moon {
+    display: none;
+}
+
+:root[data-theme="dark"] .icon-sun {
+    display: block;
+}
+
 /* Small copies of an Epic's title bar */
 .help-bar {
     display: flex;
@@ -1678,25 +1814,25 @@ body.view-workstream .timeline-header {
     gap: 8px;
     height: 32px;
     padding: 0 10px;
-    border: 2px solid var(--sample-fill);
+    border: 2px solid var(--sample-done);
     border-radius: 6px;
-    background: var(--sample-fill);
+    background: var(--sample-done);
     color: white;
 }
 
 .help-bar.not-started {
-    border-color: var(--sample-medium);
-    background: white;
-    color: var(--sample-fill);
+    border-color: var(--sample-outline);
+    background: var(--surface);
+    color: var(--sample-text);
 }
 
 .help-bar.in-progress {
-    background: linear-gradient(to right, var(--sample-fill) 40%, var(--sample-medium) 40%);
+    background: linear-gradient(to right, var(--sample-done) 40%, var(--sample-rest) 40%);
     text-shadow: 0 1px 2px rgba(0,0,0,0.35);
 }
 
 .help-bar.delayed {
-    border-color: #D32F2F; /* DELAY_COLOR in script.js */
+    border-color: var(--delay);
 }
 
 .help-bar .delay-tag {
@@ -1725,8 +1861,8 @@ body.view-workstream .timeline-header {
         display: block;
         margin: 0;
         padding: 8px 16px;
-        background: #FFF3E0;
-        color: #7A3E00;
+        background: var(--note);
+        color: var(--note-text);
         font-size: 13px;
         text-align: center;
     }

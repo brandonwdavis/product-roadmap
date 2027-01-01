@@ -7,7 +7,7 @@
 // End dates are inclusive: 2026-11-01 to 2026-11-30 covers all 30 days of November.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DATA_VERSION = 2;
+const DATA_VERSION = 2; // saved with the roadmap, in case the format changes later
 const DRAG_THRESHOLD_PX = 4;
 const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -25,8 +25,7 @@ const MILESTONE_LANE_HEIGHT = 22;
 // Workstream colors. Epics, Features and Milestones use their workstream's color in both
 // views (gray when Unassigned). Red isn't offered: it's reserved for the "Delayed" marker.
 // Gray-looking colors aren't offered either, so nothing is mistaken for Unassigned.
-// Keys are what get saved; a workstream saved with a key that's no longer here
-// (e.g. 'slate') is moved to an unused color on load.
+// Keys are what get saved, so don't rename or remove one.
 // `dark` is the strong shade in dark mode: light enough to stand out, dark enough for white text.
 const WORKSTREAM_COLORS = [
     { key: 'blue', name: 'Blue', hex: '#2196F3', dark: '#1971B6' },
@@ -41,8 +40,8 @@ const WORKSTREAM_COLORS = [
 const getColor = key => WORKSTREAM_COLORS.find(c => c.key === key) || WORKSTREAM_COLORS[0];
 
 // Status of Epics and Features. Epic title bars are a softer shade until Completed (with a
-// stronger progress fill over the done part); Delayed items get a red outline and a "Delayed" tag. Only Delayed is purely manual; see applyPercentToStatus
-// and updateEpicStatus for the automatic rules.
+// stronger progress fill over the done part); Delayed items get a red outline and a "Delayed" tag.
+// Only Delayed is purely manual; see applyPercentToStatus and updateEpicStatus for the automatic rules.
 const STATUSES = [
     { key: 'not_started', label: 'Not Started' },
     { key: 'in_progress', label: 'In Progress' },
@@ -67,11 +66,6 @@ function applyPercentToStatus(status, pct) {
     return status === 'completed' ? 'in_progress' : status;
 }
 const getColorHex = key => getColor(key).hex;
-// Name for history text; also covers colors no longer offered (e.g. 'red' in older entries)
-const colorName = key => {
-    const c = WORKSTREAM_COLORS.find(x => x.key === key);
-    return c ? c.name : (key ? key.charAt(0).toUpperCase() + key.slice(1) : 'none');
-};
 const hexToRgba = (hex, alpha) => {
     const n = parseInt(hex.slice(1), 16);
     return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
@@ -141,11 +135,8 @@ function getShades(hex) {
     };
 }
 
-// Zoom presets: how many days should fill the visible width (null = the whole date range)
-const ZOOM_PRESETS = { fit: null };
-
 // Quick date ranges (the "Show" menu). 'custom' = dates typed in and applied.
-const RANGE_LABELS = { quarter: 'This Quarter', year: 'This Year', next12: 'Next 12 Months', all: 'All', custom: 'Custom' };
+const RANGE_MODES = ['quarter', 'year', 'next12', 'all', 'custom'];
 const VIEW_KEY = 'productRoadmapDemo.view'; // saved view settings (range, zoom, collapsed Epics, scroll)
 
 // ---------- Browser storage ----------
@@ -227,14 +218,6 @@ const isDateStr = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const displayDate = s => parseDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const dateRangeText = (start, end) => `${displayDate(start)} \u2013 ${displayDate(end)}`;
 
-function normalizeDate(value) {
-    if (isDateStr(value)) return value;
-    const d = new Date(value);
-    if (isNaN(d)) return todayStr();
-    // Older saves stored full timestamps (some at UTC midnight); round to the nearest local day
-    return formatDate(new Date(d.getTime() + DAY_MS / 2));
-}
-
 function currentMonthRange() {
     const now = new Date();
     return {
@@ -258,10 +241,10 @@ class RoadmapApp {
         this.timelineEnd = null;
         this.pixelsPerDay = 3;
         this.fitPixelsPerDay = 3;
-        // Zoom: a preset name from ZOOM_PRESETS, or null with a custom scale from the +/- buttons
+        // Zoom: 'fit' (the whole date range), or null with a custom scale from the +/- buttons
         this.zoomPreset = 'fit';
         this.customPixelsPerDay = null;
-        this.rangeMode = 'all';           // key of RANGE_LABELS
+        this.rangeMode = 'all';           // one of RANGE_MODES
         this.collapsedEpics = new Set();  // ids of Epics showing only their title bar
         this.viewReady = false;           // don't save view settings until startup is done
 
@@ -271,8 +254,7 @@ class RoadmapApp {
         this.lastWsLayout = {};           // Epic id -> row within its lane, from the last render
 
         // Dialog state
-        this.dialogMode = null;   // e.g. 'create-epic', 'edit-milestone'
-        this.dialogType = null;   // 'epic' | 'feature' | 'milestone'
+        this.dialogType = null;   // a type from ENTITY_TYPES
         this.editingEntity = null;
 
         // Active drag, or null
@@ -319,83 +301,11 @@ class RoadmapApp {
         } catch (e) {
             console.error('Saved roadmap data is unreadable; starting from the sample.', e);
         }
-        if (saved && ['epics', 'features', 'milestones'].every(key => Array.isArray(saved[key]))) {
-            this.applyRoadmapData(saved);
+        if (saved && ENTITY_TYPES.every(({ key }) => Array.isArray(saved[key]))) {
+            ENTITY_TYPES.forEach(({ key }) => { this[key] = saved[key]; });
         } else {
             this.createSampleData();
         }
-    }
-
-    // Puts saved roadmap data in place, upgrading older saves
-    applyRoadmapData(data) {
-        this.epics = data.epics || [];
-        this.features = data.features || [];
-        this.milestones = data.milestones || [];
-
-        // Saves from before workstreams existed get the sample workstreams (with no Epics in them)
-        if (Array.isArray(data.workstreams)) {
-            this.workstreams = data.workstreams;
-        } else {
-            this.seedWorkstreams();
-            this.saveData();
-        }
-
-        if ((data.version || 1) < DATA_VERSION) {
-            this.migrateData();
-            this.saveData();
-        }
-
-        // Older saves have no Epic/Feature order; number them as they currently appear
-        if (this.epics.some(e => typeof e.order !== 'number')) {
-            this.getSortedEpics().forEach((e, i) => { e.order = i; });
-            this.saveData();
-        }
-        if (this.features.some(f => typeof f.order !== 'number')) {
-            this.normalizeFeatureOrder();
-            this.saveData();
-        }
-
-        if (this.upgradeColorsAndStatus() || 'colorIndex' in data) this.saveData(); // colorIndex: old Epic color rotation
-    }
-
-    // One-time upgrade for saves from before Status and workstream-only colors:
-    // drops the old per-Epic colors, moves red workstreams to another color (red is now
-    // reserved for "Delayed"), and gives Epics/Features a status from their progress.
-    // Returns true if anything changed.
-    upgradeColorsAndStatus() {
-        let changed = false;
-
-        this.epics.forEach(e => {
-            if ('color' in e) {
-                delete e.color;
-                changed = true;
-            }
-        });
-
-        this.workstreams.forEach(ws => {
-            if (!WORKSTREAM_COLORS.some(c => c.key === ws.color)) {
-                ws.color = null; // so it doesn't count as "used" below
-                ws.color = this.nextWorkstreamColor();
-                changed = true;
-            }
-        });
-
-        this.features.forEach(f => {
-            if (!isStatus(f.status)) {
-                const pct = Number(f.percentComplete) || 0;
-                f.status = pct >= 100 ? 'completed' : pct > 0 ? 'in_progress' : 'not_started';
-                changed = true;
-            }
-        });
-        this.epics.forEach(e => {
-            if (!isStatus(e.status)) {
-                e.status = 'not_started';
-                this.updateEpicStatus(e.id);
-                changed = true;
-            }
-        });
-
-        return changed;
     }
 
     // ---------- Status ----------
@@ -481,33 +391,8 @@ class RoadmapApp {
         return this.epics.reduce((max, e) => Math.max(max, typeof e.order === 'number' ? e.order : -1), -1) + 1;
     }
 
-    // Renumbers each Epic's Features 0, 1, 2... keeping their current top-to-bottom order
-    normalizeFeatureOrder() {
-        this.epics.forEach(epic => {
-            this.getEpicFeatures(epic.id).forEach((f, i) => { f.order = i; });
-        });
-    }
-
     nextFeatureOrder(epicId) {
         return this.getEpicFeatures(epicId).reduce((max, f) => Math.max(max, typeof f.order === 'number' ? f.order : -1), -1) + 1;
-    }
-
-    // One-time upgrade of data saved by the first version:
-    // converts timestamps to calendar dates and moves features that the old
-    // Epic-drag bug pushed outside their Epic back inside it.
-    migrateData() {
-        this.epics.forEach(epic => this.normalizeRange(epic));
-        this.features.forEach(feature => {
-            this.normalizeRange(feature);
-            const epic = this.getEpic(feature.epicId);
-            if (epic) this.fitFeatureInEpic(feature, epic);
-        });
-    }
-
-    normalizeRange(entity) {
-        entity.startDate = normalizeDate(entity.startDate);
-        entity.endDate = normalizeDate(entity.endDate);
-        if (entity.endDate < entity.startDate) entity.endDate = entity.startDate;
     }
 
     // Slides a date range inside the Epic, keeping its length (or fills the Epic if longer)
@@ -829,8 +714,6 @@ class RoadmapApp {
         return type === 'milestone' ? displayDate(entity.date) : dateRangeText(entity.startDate, entity.endDate);
     }
 
-    // ---------- Timeline scale ----------
-
     // ---------- Saved view (date range, zoom, collapsed Epics, scroll position) ----------
     // View settings aren't roadmap data, so they're kept separately and never appear in Undo/History.
 
@@ -844,7 +727,7 @@ class RoadmapApp {
 
         // Date range: quick ranges are recalculated each time (e.g. "This Year" rolls over),
         // custom dates are reused as saved. First visit shows everything.
-        let mode = RANGE_LABELS[view.rangeMode] ? view.rangeMode : 'all';
+        let mode = RANGE_MODES.includes(view.rangeMode) ? view.rangeMode : 'all';
         let range;
         if (mode === 'custom') {
             if (isDateStr(view.start) && isDateStr(view.end) && view.start < view.end) {
@@ -873,10 +756,6 @@ class RoadmapApp {
         // Which tab was open, and where each view was scrolled to
         this.currentView = view.view === 'workstream' ? 'workstream' : 'timeline';
         this.viewScroll = (view.scroll && typeof view.scroll === 'object') ? view.scroll : {};
-        if (!view.scroll && (view.scrollLeft || view.scrollTop)) {
-            this.viewScroll.timeline = { left: view.scrollLeft || 0, top: view.scrollTop || 0 }; // older saves
-        }
-        return view;
     }
 
     saveView() {
@@ -1017,6 +896,8 @@ class RoadmapApp {
         select.querySelector('option[value="custom"]').hidden = this.rangeMode !== 'custom';
     }
 
+    // ---------- Timeline scale ----------
+
     totalDays() {
         return daysBetween(this.timelineStart, this.timelineEnd) + 1;
     }
@@ -1031,18 +912,10 @@ class RoadmapApp {
     // Works out pixels-per-day from the zoom setting.
     // "Fit" shows the whole date range; you can't zoom out further than that.
     updateScale() {
-        const available = this.visibleTimelineWidth();
-        this.fitPixelsPerDay = available / this.totalDays();
+        this.fitPixelsPerDay = this.visibleTimelineWidth() / this.totalDays();
         const maxScale = Math.max(MAX_PIXELS_PER_DAY, this.fitPixelsPerDay);
 
-        let scale;
-        if (this.zoomPreset) {
-            const days = ZOOM_PRESETS[this.zoomPreset];
-            scale = days ? available / days : this.fitPixelsPerDay;
-        } else {
-            scale = this.customPixelsPerDay;
-        }
-
+        const scale = this.zoomPreset === 'fit' ? this.fitPixelsPerDay : this.customPixelsPerDay;
         this.pixelsPerDay = Math.min(maxScale, Math.max(this.fitPixelsPerDay, scale));
         this.updateZoomControls();
     }
@@ -1358,7 +1231,6 @@ class RoadmapApp {
             return;
         }
 
-        this.dialogMode = `create-${type}`;
         this.editingEntity = null;
 
         const range = currentMonthRange();
@@ -1385,7 +1257,6 @@ class RoadmapApp {
     }
 
     openEditDialog(type, entity) {
-        this.dialogMode = `edit-${type}`;
         this.editingEntity = entity;
 
         $('entityTitle').value = entity.title;
@@ -1792,7 +1663,6 @@ class RoadmapApp {
 
     closeDialog() {
         $('entityDialog').classList.remove('active');
-        this.dialogMode = null;
         this.editingEntity = null;
     }
 
@@ -1896,12 +1766,10 @@ class RoadmapApp {
             });
             footer.appendChild(button);
         });
-        this.choiceOpen = true;
         $('choiceDialog').classList.add('active');
     }
 
     closeChoiceDialog() {
-        this.choiceOpen = false;
         $('choiceDialog').classList.remove('active');
     }
 
@@ -1962,7 +1830,7 @@ class RoadmapApp {
     }
 
     // Records what changed since `before`, saves, and offers Undo. Returns the entry (or null).
-    commitChange(before, description, { toast = true } = {}) {
+    commitChange(before, description) {
         const changes = this.diffState(before);
         if (!changes.length) {
             this.saveData();
@@ -1981,7 +1849,7 @@ class RoadmapApp {
         this.updateHistoryControls();
         this.renderHistoryPanel();
         this.refitAllRange();
-        if (toast) this.showToast(description, 'Undo', () => this.undo());
+        this.showToast(description, 'Undo', () => this.undo());
         return entry;
     }
 
@@ -2206,7 +2074,6 @@ class RoadmapApp {
         return item;
     }
 
-    // One line per changed item, e.g. 'Feature "Cart": Dec 1 – Jan 31 → Dec 15 – Feb 14'
     // A workstream's name for history text, even if it has since been deleted
     historyWorkstreamName(id, entry) {
         if (!id) return 'Unassigned';
@@ -2216,6 +2083,7 @@ class RoadmapApp {
         return copy ? (copy.before || copy.after).title : '(deleted workstream)';
     }
 
+    // One line per changed item, e.g. 'Feature "Cart": Dec 1 – Jan 31 → Dec 15 – Feb 14'
     describeEntityChange(c, entry = null) {
         const current = c.after || c.before;
         const head = `${TYPE_LABEL[c.type]} "${current.title}"`;
@@ -2226,7 +2094,7 @@ class RoadmapApp {
             const parts = [];
             if (c.before.title !== c.after.title) parts.push(`renamed from "${c.before.title}"`);
             if (c.before.color !== c.after.color) {
-                parts.push(`color ${colorName(c.before.color)} \u2192 ${colorName(c.after.color)}`);
+                parts.push(`color ${getColor(c.before.color).name} \u2192 ${getColor(c.after.color).name}`);
             }
             if (c.before.order !== c.after.order) parts.push('reordered');
             return `${head}: ${parts.join('; ') || 'updated'}`;
@@ -2592,11 +2460,9 @@ class RoadmapApp {
 
     assignEpicToWorkstream(epic, workstreamId) {
         const before = this.snapshotState();
-        epic.workstreamId = workstreamId || null;
+        epic.workstreamId = workstreamId;
         this.render();
-        this.commitChange(before, workstreamId
-            ? `Added Epic "${epic.title}" to workstream "${this.workstreamName(workstreamId)}"`
-            : `Moved Epic "${epic.title}" to Unassigned`);
+        this.commitChange(before, `Added Epic "${epic.title}" to workstream "${this.workstreamName(workstreamId)}"`);
     }
 
     // Epics overlapping the selected date range, top to bottom
@@ -2751,7 +2617,6 @@ class RoadmapApp {
         return container;
     }
 
-    // Pixel width of a label in the given font (matches styles.css)
     // Decides which extras fit beside the title in an Epic's title bar.
     // Sizes match .epic-header / .epic-toggle in styles.css.
     fitEpicHeader(epic, status, countText, progressText) {
@@ -2770,6 +2635,7 @@ class RoadmapApp {
         return { showCount, showProgress, compact: titleWidth > titleRoom };
     }
 
+    // Pixel width of a label in the given font (matches styles.css)
     measureText(text, font) {
         if (!this.measureCtx) this.measureCtx = document.createElement('canvas').getContext('2d');
         this.measureCtx.font = `${font} ${getComputedStyle(document.body).fontFamily}`;
@@ -2778,7 +2644,7 @@ class RoadmapApp {
 
     // Diamonds across the top of the Epic. Labels sit beside the diamond; milestones
     // whose labels would overlap are placed on extra lanes below.
-    renderMilestones(epic, body, colorHex = this.epicColorHex(epic)) {
+    renderMilestones(epic, body, colorHex) {
         const milestones = this.getEpicMilestones(epic.id)
             .slice()
             .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -2863,7 +2729,6 @@ class RoadmapApp {
         body.appendChild(strip);
     }
 
-    // One Feature row: the title sits above the bar so long names stay readable
     // White "Delayed" badge with red text; the shape and wording mark it as a status,
     // never a workstream color
     createDelayTag() {
@@ -2878,7 +2743,8 @@ class RoadmapApp {
         return Math.ceil(this.measureText(DELAY_TAG_TEXT, DELAY_TAG_FONT)) + 18;
     }
 
-    createFeatureRow(feature, epic, colorHex = this.epicColorHex(epic)) {
+    // One Feature row: the title sits above the bar so long names stay readable
+    createFeatureRow(feature, epic, colorHex) {
         const dragging = this.isBeingDragged(feature.id);
         const status = isStatus(feature.status) ? feature.status : 'not_started';
         const delayed = status === 'delayed';

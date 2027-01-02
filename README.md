@@ -2,7 +2,7 @@
 
 An interactive tool for planning epics, features, and milestones, with a focus on seeing work by workstream.
 
-**[Try the demo](https://www.brandonwdavis.com/roadmap/)** (works on phones too, but dragging needs a mouse)
+**[Try the demo](https://www.brandonwdavis.com/roadmap/)** (works on phones too, but the dragging functionality needs a mouse)
 
 ![Product Roadmap in the workstream view, with epics, features, and milestones grouped into colored lanes](images/product-roadmap.jpg)
 

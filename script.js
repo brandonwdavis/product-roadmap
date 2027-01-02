@@ -180,7 +180,7 @@ const TYPE_KEY = { workstream: 'workstreams', epic: 'epics', feature: 'features'
 // ---------- Workstream Roadmap view ----------
 const WS_GUTTER = 44;            // left column holding each lane's vertical name
 const WS_LANE_PAD = 12;          // space above/below the Epics in a lane
-const WS_ROW_GAP = 12;           // space between rows of Epics in a lane
+const WS_ROW_GAP = 12;           // space between stacked Epics in a lane
 const WS_LANE_MIN_HEIGHT = 120;  // tall enough for most vertical names (longer ones show "…" and a tooltip)
 const SAMPLE_WORKSTREAMS = [
     { title: 'Mobile App', color: 'blue' },
@@ -251,7 +251,7 @@ class RoadmapApp {
         this.workstreams = [];
         this.currentView = 'timeline';    // 'timeline' | 'workstream'
         this.viewScroll = {};             // scroll position per view
-        this.lastWsLayout = {};           // Epic id -> row within its lane, from the last render
+        this.lastWsLayout = {};           // Epic id -> ids of the overlapping Epics above it, from the last render
 
         // Dialog state
         this.dialogType = null;   // a type from ENTITY_TYPES
@@ -2263,8 +2263,8 @@ class RoadmapApp {
 
     // ---------- Workstream Roadmap rendering ----------
     // One lane per workstream (in workstream order) plus a gray Unassigned lane at the bottom.
-    // Inside a lane, Epics are placed by start date into the first row they fit, so
-    // Epics that overlap in time split onto separate rows. Timeline priority order isn't used.
+    // Inside a lane, Epics are placed by start date, and Epics that overlap in time are stacked.
+    // Timeline priority order isn't used.
 
     renderWorkstreams(content) {
         const lanes = this.getSortedWorkstreams().map(ws => ({
@@ -2278,7 +2278,7 @@ class RoadmapApp {
             byLane.get(laneId).push(epic);
         });
 
-        // While dragging, keep every Epic in the row it started in so nothing jumps;
+        // While dragging, keep the Epics stacked as they were so nothing jumps;
         // the lane is re-sorted when the drag ends
         const frozen = this.dragState && this.dragState.wsLayout;
         const layout = {};
@@ -2365,37 +2365,41 @@ class RoadmapApp {
             return { epic, el, height: el.offsetHeight };
         });
 
-        // Rows: earliest start first; ties go to whichever Epic was created first.
-        // Two Epics share a row only with at least a full day between them.
+        // Earliest start first; ties go to whichever Epic ends first, then was created first
         const created = new Map(this.epics.map((e, i) => [e.id, i]));
         const sorted = placed.slice().sort((a, b) =>
             (a.epic.startDate < b.epic.startDate ? -1 : a.epic.startDate > b.epic.startDate ? 1 : 0) ||
             (a.epic.endDate < b.epic.endDate ? -1 : a.epic.endDate > b.epic.endDate ? 1 : 0) ||
             created.get(a.epic.id) - created.get(b.epic.id));
-        const rowEnds = [];
+
+        // Each Epic takes the first row it fits in. Two Epics can share a row only with at least
+        // a full day between them.
+        const sideBySide = (a, b) =>
+            daysBetween(a.endDate, b.startDate) >= 2 || daysBetween(b.endDate, a.startDate) >= 2;
+        const rows = [];
         sorted.forEach(p => {
-            let row = frozen && frozen[p.epic.id] !== undefined ? frozen[p.epic.id] : -1;
-            if (row === -1) {
-                row = rowEnds.findIndex(end => daysBetween(end, p.epic.startDate) >= 2);
-                if (row === -1) row = rowEnds.length;
-            }
-            rowEnds[row] = rowEnds[row] ? maxDate(rowEnds[row], p.epic.endDate) : p.epic.endDate;
-            p.row = row;
-            layout[p.epic.id] = row;
+            p.row = rows.findIndex(row => row.every(q => sideBySide(p.epic, q.epic)));
+            if (p.row === -1) p.row = rows.push([]) - 1;
+            rows[p.row].push(p);
         });
 
-        // Row heights = tallest Epic in each row
-        const rowCount = rowEnds.length;
-        const rowHeights = new Array(rowCount).fill(0);
-        placed.forEach(p => { rowHeights[p.row] = Math.max(rowHeights[p.row], p.height); });
-        const rowTops = [];
-        let y = WS_LANE_PAD;
-        for (let r = 0; r < rowCount; r++) {
-            rowTops[r] = y;
-            y += (rowHeights[r] || 0) + WS_ROW_GAP;
-        }
-        placed.forEach(p => { p.el.style.top = rowTops[p.row] + 'px'; });
-        body.style.height = Math.max(WS_LANE_MIN_HEIGHT, y - WS_ROW_GAP + WS_LANE_PAD) + 'px';
+        // Then it moves up until it meets an Epic it overlaps in time, so a tall Epic elsewhere in
+        // the lane doesn't leave a gap. Mid-drag, it stays under the same Epics as when the drag began.
+        const setTop = p => {
+            if (p.top !== undefined) return;
+            const held = frozen && frozen[p.epic.id];
+            const above = placed.filter(q => (held
+                ? held.includes(q.epic.id)
+                : q.row < p.row && !sideBySide(p.epic, q.epic)));
+            above.forEach(setTop);
+            p.top = Math.max(WS_LANE_PAD, ...above.map(q => q.top + q.height + WS_ROW_GAP));
+            layout[p.epic.id] = above.map(q => q.epic.id);
+        };
+        placed.forEach(setTop);
+
+        placed.forEach(p => { p.el.style.top = p.top + 'px'; });
+        const bottom = Math.max(...placed.map(p => p.top + p.height));
+        body.style.height = Math.max(WS_LANE_MIN_HEIGHT, bottom + WS_LANE_PAD) + 'px';
     }
 
     // ---------- "+" picker: add existing Epics to a workstream ----------
@@ -2855,7 +2859,7 @@ class RoadmapApp {
             snapshot: this.snapshotState(), // for the change history
             tooltip: '',
             view: this.currentView,
-            // Workstream view: keep each Epic in its current row until the drag ends
+            // Workstream view: keep the Epics stacked the same way until the drag ends
             wsLayout: this.isWorkstreamView() ? { ...this.lastWsLayout } : null,
             ...extra
         };

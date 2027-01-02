@@ -8,7 +8,7 @@ An interactive tool for planning epics, features, and milestones, with a focus o
 
 ## Why I built it
 
-I wanted to learn by building something, and I didn't have a license for a roadmapping tool. I've used tools like Aha! in the past, and this was a chance to put my own touch on how a roadmap is managed.
+When I found myself without a license for a roadmapping tool, I figured why not build my own. I've used tools like Aha! in the past, and this was a chance to put my own touch on how a roadmap is managed.
 
 The demo shows a sample roadmap for a made-up personal finance app.
 

@@ -15,7 +15,7 @@
 </head>
 <body>
     <div class="container">
-        <p class="small-screen-note">This demo is best viewed on a desktop, with a mouse.</p>
+        <p class="touch-note">Tap an item to open it. Dragging items needs a mouse.</p>
         <header>
             <div class="header-left">
                 <div class="page-title">
@@ -35,8 +35,10 @@
                         <svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
                         <svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
                     </button>
+                    <!-- Phones only: shows or hides the toolbar -->
+                    <button type="button" id="menuBtn" class="icon-btn menu-btn" aria-expanded="false" aria-controls="toolbar">Menu</button>
                 </div>
-                <div class="date-range-selector">
+                <div class="date-range-selector" id="dateRange">
                     <label for="rangeSelect">Show:</label>
                     <select id="rangeSelect" title="Pick a quick date range">
                         <option value="quarter">This Quarter</option>
@@ -54,7 +56,8 @@
             </div>
         </header>
 
-        <div class="toolbar">
+        <!-- On phones this is the Menu, and script.js moves the date range into it -->
+        <div class="toolbar" id="toolbar">
             <div class="zoom-controls" role="group" aria-label="Zoom">
                 <span class="toolbar-label">Zoom:</span>
                 <button id="zoomOut" class="zoom-btn" title="Zoom out" aria-label="Zoom out">&minus;</button>
@@ -210,7 +213,8 @@
                 <h2 id="helpTitle">How this roadmap works</h2>
             </div>
             <div class="dialog-body" id="helpBody" tabindex="0">
-                <p>Drag items to change the plan, and double-click them to edit the details. This is a demo, so try anything: you can undo changes or reset it.</p>
+                <p class="phone-only">Swipe to look around, and tap any item to see or change its details. This is a demo, so try anything: you can undo changes or reset it.</p>
+                <p class="desktop-only">Drag items to change the plan, and double-click them to edit the details. This is a demo, so try anything: you can undo changes or reset it.</p>
 
                 <h3>What&rsquo;s on the roadmap</h3>
                 <dl class="help-list">
@@ -227,7 +231,7 @@
                 <h3>The two views</h3>
                 <dl class="help-list">
                     <dt>Timeline</dt>
-                    <dd>One list of epics. Drag them up or down to put them in priority order.</dd>
+                    <dd>One list of epics, in priority order.<span class="desktop-only"> Drag them up or down to change the order.</span></dd>
                     <dt>Workstream</dt>
                     <dd>Epics grouped into a lane for each workstream. Epics that overlap in time are stacked, so you can see work happening at once.</dd>
                 </dl>
@@ -245,8 +249,11 @@
                 </dl>
                 <p>An epic&rsquo;s percentage is the average of its features. When a feature starts, its epic changes to In Progress. When every feature reaches 100%, the epic changes to Completed.</p>
 
-                <h3>Drag to change the plan</h3>
-                <dl class="help-list">
+                <h3 class="phone-only">Change the plan</h3>
+                <p class="phone-only">Tap an item, change its dates, status, or progress, then tap <strong>Save</strong>. On a computer, you can also drag items to move, resize, and reorder them.</p>
+
+                <h3 class="desktop-only">Drag to change the plan</h3>
+                <dl class="help-list desktop-only">
                     <dt>Left or right</dt>
                     <dd>Changes the dates of an epic, feature, or milestone. Moving an epic brings everything inside it along.</dd>
                     <dt>Either end</dt>
@@ -254,36 +261,39 @@
                     <dt>Up or down</dt>
                     <dd>Reorders features within their epic. An epic changes priority in the Timeline view, or moves to another workstream in the Workstream view. Drag a workstream by its name to reorder the lanes.</dd>
                 </dl>
-                <p>Features and milestones stay within their epic&rsquo;s dates. To move one past the edge, make the epic longer first.</p>
+                <p class="help-after-list">Features and milestones stay within their epic&rsquo;s dates. To move one past the edge, make the epic longer first.</p>
 
                 <h3>Add, edit, or delete</h3>
                 <dl class="help-list">
                     <dt>Add</dt>
-                    <dd>Use <strong>Create</strong>. In the Workstream view, you can also add a workstream there, or click <strong>+</strong> in a lane to add epics to it.</dd>
+                    <dd class="phone-only">Open the <strong>Menu</strong> and pick what to create. Workstreams can be added in the Workstream view.</dd>
+                    <dd class="desktop-only">Use <strong>Create</strong>. In the Workstream view, you can also add a workstream there, or click <strong>+</strong> in a lane to add epics to it.</dd>
                     <dt>Edit or delete</dt>
-                    <dd>Double-click an item. For a workstream, double-click its name.</dd>
-                    <dt>See details</dt>
-                    <dd>Hold the pointer over an item to see its full name, dates, and status.</dd>
+                    <dd class="phone-only">Tap an item. For a workstream, tap its name.</dd>
+                    <dd class="desktop-only">Double-click an item. For a workstream, double-click its name.</dd>
+                    <dt class="desktop-only">See details</dt>
+                    <dd class="desktop-only">Hold the pointer over an item to see its full name, dates, and status.</dd>
                 </dl>
 
                 <h3>Find your way around</h3>
+                <p class="phone-only">Everything here except the light or dark button and the epic arrows is in the <strong>Menu</strong>.</p>
                 <dl class="help-list">
                     <dt>Today</dt>
                     <dd>The dashed blue line marks today. The <strong>Today</strong> button scrolls to it.</dd>
                     <dt>Show and Dates</dt>
                     <dd>Choose the period you see. Epics outside it are hidden, not deleted.</dd>
                     <dt>Zoom</dt>
-                    <dd>Use <strong>&minus;</strong> and <strong>+</strong>, or hold Ctrl and turn the mouse wheel. <strong>Fit</strong> shows the whole period.</dd>
+                    <dd>Use <strong>&minus;</strong> and <strong>+</strong><span class="desktop-only">, or hold Ctrl and turn the mouse wheel</span>. <strong>Fit</strong> shows the whole period.</dd>
                     <dt>Light or dark</dt>
-                    <dd>Use the moon or sun button at the top right. Your choice also applies to the main website.</dd>
+                    <dd>Use the moon or sun button at the top. Your choice also applies to the main website.</dd>
                     <dt>Collapse</dt>
-                    <dd>Click the arrow on an epic to hide its features and milestones, or use <strong>Collapse all</strong>.</dd>
+                    <dd>Use the arrow on an epic to hide its features and milestones, or use <strong>Collapse all</strong>.</dd>
                 </dl>
 
                 <h3>Undo and saving</h3>
                 <dl class="help-list">
                     <dt>Undo and redo</dt>
-                    <dd>Use the buttons, or Ctrl+Z and Ctrl+Y. <strong>History</strong> lists recent changes and lets you revert just one.</dd>
+                    <dd>Use the buttons<span class="desktop-only">, or Ctrl+Z and Ctrl+Y</span>. <strong>History</strong> lists recent changes and lets you revert just one.</dd>
                     <dt>Saving</dt>
                     <dd>Changes save automatically in this browser only. Nobody else can see them.</dd>
                     <dt>Reset demo</dt>

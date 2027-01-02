@@ -2,7 +2,7 @@
 
 An interactive tool for planning epics, features, and milestones, with a focus on seeing work by workstream.
 
-**[Try the demo](https://www.brandonwdavis.com/roadmap/)** (best viewed on a desktop, with a mouse)
+**[Try the demo](https://www.brandonwdavis.com/roadmap/)** (works on phones too, but dragging needs a mouse)
 
 ![Product Roadmap in the workstream view, with epics, features, and milestones grouped into colored lanes](images/product-roadmap.jpg)
 
@@ -22,6 +22,7 @@ The demo shows a sample roadmap for a made-up personal finance app.
 - **Undo and history:** undo or redo changes, or open the history to see what changed and revert a single change
 - **Light and dark mode:** the choice is shared with [my website](https://www.brandonwdavis.com/), and workstreams keep their colors in both
 - **Built-in help:** the **?** button explains the colors, statuses, and drag-and-drop
+- **Phone layout:** swipe through the timeline, and tap an item to open it
 - **Zoom and date ranges:** fit the whole roadmap on screen, or focus on a quarter, a year, or custom dates
 
 ## Where your changes are saved

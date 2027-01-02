@@ -164,6 +164,16 @@ const writeStored = (key, text) => {
     }
 };
 
+// ---------- Phones ----------
+// Phones, and tablets held upright, get a menu instead of the toolbar, a closer zoom, and their own
+// saved view settings.
+// Keep this in step with the "Phones" section of styles.css.
+const PHONE_SCREEN = window.matchMedia('(max-width: 700px), (max-width: 1000px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse)');
+const isPhone = () => PHONE_SCREEN.matches;
+const PHONE_VIEW_KEY = `${VIEW_KEY}.phone`;
+const viewKey = () => (isPhone() ? PHONE_VIEW_KEY : VIEW_KEY);
+const PHONE_VISIBLE_DAYS = 91; // about three months across the screen
+
 const ZOOM_STEP = 1.5;
 const MAX_PIXELS_PER_DAY = 80;
 
@@ -241,7 +251,7 @@ class RoadmapApp {
         this.timelineEnd = null;
         this.pixelsPerDay = 3;
         this.fitPixelsPerDay = 3;
-        // Zoom: 'fit' (the whole date range), or null with a custom scale from the +/- buttons
+        // Zoom: 'fit' (the whole date range), 'months' (a phone's starting zoom), or null with a custom scale from the +/- buttons
         this.zoomPreset = 'fit';
         this.customPixelsPerDay = null;
         this.rangeMode = 'all';           // one of RANGE_MODES
@@ -259,6 +269,7 @@ class RoadmapApp {
 
         // Active drag, or null
         this.dragState = null;
+        this.touching = false;    // true when the last press was a finger or pen, not a mouse
 
         // Change history: entries before historyPos are applied; the rest have been undone
         this.history = [];
@@ -276,6 +287,7 @@ class RoadmapApp {
         this.setupReset();
         this.setupHelp();
         this.setupTheme();
+        this.setupPhone();
         this.applyViewChrome();
         this.refresh();
         // Reopen where you left off
@@ -720,7 +732,7 @@ class RoadmapApp {
     loadView() {
         let view = {};
         try {
-            view = JSON.parse(readStored(VIEW_KEY) || '{}') || {};
+            view = JSON.parse(readStored(viewKey()) || '{}') || {};
         } catch (e) {
             console.error('Saved view settings are unreadable; using defaults.', e);
         }
@@ -747,14 +759,16 @@ class RoadmapApp {
             this.zoomPreset = null;
             this.customPixelsPerDay = view.customPixelsPerDay;
         } else {
-            this.zoomPreset = 'fit';
+            this.zoomPreset = view.zoomPreset === 'fit' ? 'fit' : this.startingZoom();
             this.customPixelsPerDay = null;
         }
 
         this.collapsedEpics = new Set(Array.isArray(view.collapsed) ? view.collapsed : []);
 
-        // Which tab was open, and where each view was scrolled to
-        this.currentView = view.view === 'workstream' ? 'workstream' : 'timeline';
+        // Which tab was open, and where each view was scrolled to. Phones start on the Workstream
+        // view, where more Epics fit on a small screen.
+        this.currentView = ['timeline', 'workstream'].includes(view.view) ? view.view
+            : isPhone() ? 'workstream' : 'timeline';
         this.viewScroll = (view.scroll && typeof view.scroll === 'object') ? view.scroll : {};
     }
 
@@ -762,7 +776,7 @@ class RoadmapApp {
         if (!this.viewReady) return;
         const container = $('timelineContainer');
         const epicIds = new Set(this.epics.map(e => e.id));
-        writeStored(VIEW_KEY, JSON.stringify({
+        writeStored(viewKey(), JSON.stringify({
             rangeMode: this.rangeMode,
             start: this.timelineStart,
             end: this.timelineEnd,
@@ -776,8 +790,10 @@ class RoadmapApp {
 
     restoreScroll() {
         const container = $('timelineContainer');
-        const pos = this.viewScroll[this.currentView] || { left: 0, top: 0 };
-        container.scrollLeft = pos.left || 0;
+        const saved = this.viewScroll[this.currentView];
+        const pos = saved || { left: 0, top: 0 };
+        // A phone shows only part of the timeline, so a new view opens around today
+        container.scrollLeft = saved || !isPhone() ? pos.left || 0 : this.todayScrollLeft();
         container.scrollTop = pos.top || 0;
     }
 
@@ -861,11 +877,11 @@ class RoadmapApp {
         this.timelineStart = r.start;
         this.timelineEnd = r.end;
         this.updateRangeControls();
-        this.zoomPreset = 'fit';
+        this.zoomPreset = this.startingZoom();
         this.customPixelsPerDay = null;
         this.refresh();
         const container = $('timelineContainer');
-        container.scrollLeft = 0;
+        container.scrollLeft = isPhone() ? this.todayScrollLeft() : 0;
         this.saveView();
     }
 
@@ -915,12 +931,18 @@ class RoadmapApp {
         this.fitPixelsPerDay = this.visibleTimelineWidth() / this.totalDays();
         const maxScale = Math.max(MAX_PIXELS_PER_DAY, this.fitPixelsPerDay);
 
-        const scale = this.zoomPreset === 'fit' ? this.fitPixelsPerDay : this.customPixelsPerDay;
+        const scale = this.zoomPreset === 'fit' ? this.fitPixelsPerDay
+            : this.zoomPreset === 'months' ? this.visibleTimelineWidth() / PHONE_VISIBLE_DAYS
+                : this.customPixelsPerDay;
         this.pixelsPerDay = Math.min(maxScale, Math.max(this.fitPixelsPerDay, scale));
         this.updateZoomControls();
     }
 
     // ---------- Zoom ----------
+
+    startingZoom() {
+        return isPhone() ? 'months' : 'fit';
+    }
 
     // Changes zoom while keeping the date under anchorClientX (or the view's center) in place
     setZoom(preset, customScale = null, anchorClientX = null) {
@@ -961,9 +983,14 @@ class RoadmapApp {
             alert('Today is outside the selected date range.');
             return;
         }
-        const container = $('timelineContainer');
-        const paddingLeft = this.timelineOriginX();
-        container.scrollLeft = this.dateToX(today) + paddingLeft - container.clientWidth / 2;
+        $('timelineContainer').scrollLeft = this.todayScrollLeft();
+    }
+
+    // Scroll position that centers today, or the start if today isn't in the date range
+    todayScrollLeft() {
+        const today = todayStr();
+        if (today < this.timelineStart || today > this.timelineEnd) return 0;
+        return this.dateToX(today) + this.timelineOriginX() - $('timelineContainer').clientWidth / 2;
     }
 
     dateToX(dateStr) {
@@ -1191,7 +1218,13 @@ class RoadmapApp {
         let resizeTimer;
         window.addEventListener('resize', () => {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(() => this.refresh(), 100);
+            resizeTimer = setTimeout(() => {
+                // Turning a phone changes the scale, so scroll back to the same dates
+                const container = $('timelineContainer');
+                const firstDay = container.scrollLeft / this.pixelsPerDay;
+                this.refresh();
+                if (isPhone()) container.scrollLeft = firstDay * this.pixelsPerDay;
+            }, 100);
         });
     }
 
@@ -1203,6 +1236,7 @@ class RoadmapApp {
         if (e.key === 'Escape') {
             this.toggleColorPopover(false);
             this.closeWsPicker();
+            this.toggleMenu(false);
             this.closeHelp(); // nothing to lose here, unlike the windows with fields
             return;
         }
@@ -1687,6 +1721,50 @@ class RoadmapApp {
         $('helpBtn').focus();
     }
 
+    // ---------- Phones and touch ----------
+    setupPhone() {
+        document.addEventListener('pointerdown', (e) => { this.touching = e.pointerType !== 'mouse'; }, true);
+
+        $('menuBtn').addEventListener('click', () => this.toggleMenu());
+        // These take you somewhere else, so they also close the menu
+        ['zoomToday', 'collapseAll', 'expandAll', 'resetDemo', 'historyBtn',
+            'createEpic', 'createFeature', 'createMilestone', 'createWorkstream'].forEach(id =>
+            $(id).addEventListener('click', () => this.toggleMenu(false)));
+
+        this.placeDateRange();
+        // Turning a phone or resizing a window can switch layouts; each has its own zoom and scroll
+        PHONE_SCREEN.addEventListener('change', () => {
+            const view = this.currentView;
+            this.toggleMenu(false);
+            this.placeDateRange();
+            this.loadView();
+            this.currentView = view;
+            this.applyViewChrome();
+            this.refresh();
+            this.restoreScroll();
+        });
+    }
+
+    // The date range sits in the header on a computer and in the menu on a phone
+    placeDateRange() {
+        if (isPhone()) $('toolbar').prepend($('dateRange'));
+        else document.querySelector('.header-controls').append($('dateRange'));
+    }
+
+    toggleMenu(open = !$('toolbar').classList.contains('open')) {
+        $('toolbar').classList.toggle('open', open);
+        $('menuBtn').setAttribute('aria-expanded', String(open));
+    }
+
+    // Touch can't drag or reliably double-click, so one tap opens an item
+    openOnTap(el, type, entity) {
+        el.addEventListener('click', (e) => {
+            if (!this.touching) return;
+            e.stopPropagation();
+            this.openEditDialog(type, entity);
+        });
+    }
+
     // ---------- Light and dark mode ----------
     setupTheme() {
         this.applyTheme(isDarkMode());
@@ -1740,7 +1818,7 @@ class RoadmapApp {
         this.closeWsPicker();
         this.createSampleData();
         this.resetHistory();
-        writeStored(VIEW_KEY, '{}');
+        writeStored(viewKey(), '{}');
         this.loadView(); // back to the default view settings
         this.applyViewChrome();
         this.refresh();
@@ -2311,6 +2389,7 @@ class RoadmapApp {
             label.title = `${lane.title}\nDouble-click to edit. Drag up/down to reorder workstreams.`;
             label.addEventListener('mousedown', (e) => this.startDragWorkstream(e, lane.ws));
             label.addEventListener('dblclick', () => this.openEditDialog('workstream', lane.ws));
+            this.openOnTap(label, 'workstream', lane.ws);
         } else {
             label.title = 'Epics not in any workstream. Drag an Epic here to unassign it.';
         }
@@ -2348,7 +2427,7 @@ class RoadmapApp {
             const empty = document.createElement('div');
             empty.className = 'ws-empty';
             empty.textContent = lane.ws
-                ? 'No Epics yet. Click + to add one, or drag an Epic here.'
+                ? (isPhone() ? 'No Epics yet. Add one from the Menu.' : 'No Epics yet. Click + to add one, or drag an Epic here.')
                 : 'Every Epic is in a workstream.';
             body.appendChild(empty);
             body.style.height = WS_LANE_MIN_HEIGHT + 'px';
@@ -2555,14 +2634,18 @@ class RoadmapApp {
             e.stopPropagation();
             this.toggleEpicCollapsed(epic.id);
         });
-        header.appendChild(toggle);
+        // The arrow, title and Delayed tag are grouped so they can stay in view together on phones
+        const heading = document.createElement('span');
+        heading.className = 'epic-heading';
+        header.appendChild(heading);
+        heading.appendChild(toggle);
 
         const titleSpan = document.createElement('span');
         titleSpan.className = 'epic-title';
         titleSpan.textContent = epic.title;
-        header.appendChild(titleSpan);
+        heading.appendChild(titleSpan);
 
-        if (status === 'delayed') header.appendChild(this.createDelayTag());
+        if (status === 'delayed') heading.appendChild(this.createDelayTag());
 
         // The title gets priority over the extras on the right: the Feature count shows only
         // if the whole title fits with it, and the percent only if the whole title fits with
@@ -2593,6 +2676,7 @@ class RoadmapApp {
 
         header.addEventListener('mousedown', (e) => this.startDragEpic(e, epic));
         header.addEventListener('dblclick', () => this.openEditDialog('epic', epic));
+        this.openOnTap(header, 'epic', epic);
         container.appendChild(header);
 
         // Edge handles for changing the epic's start/end dates
@@ -2717,6 +2801,7 @@ class RoadmapApp {
                 e.stopPropagation();
                 this.openEditDialog('milestone', m);
             });
+            this.openOnTap(marker, 'milestone', m);
             strip.appendChild(marker);
 
             // Faint dotted line from the diamond down through this Epic only
@@ -2824,6 +2909,7 @@ class RoadmapApp {
             bar.appendChild(handle);
         });
         row.appendChild(bar);
+        this.openOnTap(row, 'feature', feature); // the whole row, because the bar is small for a fingertip
 
         // The title and the bar both drag and double-click like the Feature itself
         [label, bar].forEach(el => {
@@ -2842,7 +2928,7 @@ class RoadmapApp {
     // day offset to those originals, so movement never compounds.
 
     beginDrag(e, type, entity, extra = {}) {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || this.touching) return;
         e.preventDefault();
         e.stopPropagation();
 
